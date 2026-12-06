@@ -101,7 +101,11 @@ button:focus-visible,input:focus-visible,label.btn:focus-within{outline:3px soli
 .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 .camg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:.8;stroke-dasharray:3 2;transition:stroke .2s}
 .cam.ok .camg{stroke:#3ddc84;stroke-width:1.4;stroke-dasharray:none}
-.camtip{position:absolute;top:max(16px,env(safe-area-inset-top));left:16px;right:16px;margin:0 auto;width:fit-content;max-width:calc(100% - 32px);text-align:center;background:rgba(0,0,0,.65);color:#fff;border-radius:999px;padding:8px 16px;font-weight:600}
+.camhead{position:absolute;top:max(14px,env(safe-area-inset-top));left:16px;right:16px;display:grid;gap:8px;justify-items:center}
+.camstep{margin:0;background:#fff;color:#2a1c16;border-radius:12px;padding:8px 14px;font-weight:700;text-align:center;max-width:100%}
+.camstep small{display:block;font-weight:500;color:#5a4a42}
+#camcard{stroke-dasharray:2 1.5}.cam.nocard #camcard{display:none}
+.camtip{margin:0;width:fit-content;max-width:100%;text-align:center;background:rgba(0,0,0,.65);color:#fff;border-radius:999px;padding:8px 16px;font-weight:600}
 .cam.ok .camtip{background:#1f7a45}
 .camb{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:0;right:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 20px}
 .camb button{color:#fff;border-color:#fff;justify-self:start}
@@ -384,8 +388,8 @@ dialog.pd::backdrop{background:rgba(20,12,10,.55)}
 
 <div class="cam" id="cam" hidden role="dialog" aria-label="Camera">
   <video id="camv" playsinline muted></video>
-  <svg class="camg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><ellipse cx="50" cy="48" rx="27" ry="36"/></svg>
-  <p class="camtip" id="camtip" role="status">Starting the camera…</p>
+  <svg class="camg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><ellipse cx="50" cy="52" rx="27" ry="36"/><rect id="camcard" x="38" y="17" width="24" height="15" rx="1.6"/></svg>
+  <div class="camhead"><p class="camstep" id="camstep"></p><p class="camtip" id="camtip" role="status">Starting the camera…</p></div>
   <div class="camb"><button id="camx">Cancel</button><button class="shut" id="camshot" disabled aria-label="Take photo"></button><span></span></div>
 </div>
 <script>
@@ -646,7 +650,7 @@ async function loadPhoto(file){
   if(!file)return;
   const url=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{
-    const sc=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    const sc=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
     c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
     URL.revokeObjectURL(url);usePhoto(c);
   };
@@ -654,7 +658,7 @@ async function loadPhoto(file){
   im.src=url;
 }
 /* ---------- photo checks: angle, distance, expression, light ---------- */
-const QC={yaw:7,pitch:12,roll:5,near:.62,far:.17,irisPx:9,raise:.45,smile:.6,blink:.5,match:.07};
+const QC={yaw:12,pitch:20,roll:8,near:.78,far:.12,irisPx:7,raise:.6,smile:.75,blink:.6,match:.08};
 function poseOf(res){
   const m=res.facialTransformationMatrixes&&res.facialTransformationMatrixes[0];if(!m||!m.data)return null;
   const d=m.data,g=180/Math.PI;return {yaw:Math.asin(clamp(-d[2],-1,1))*g,pitch:Math.atan2(d[6],d[10])*g,roll:Math.atan2(d[1],d[0])*g};
@@ -667,7 +671,7 @@ function faceLight(src,L,W,H){
     for(const i of ids){const px=Math.round(L[i].x*W*k),py=Math.round(L[i].y*H*k);for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){const X=px+dx,Y=py+dy;if(X<0||Y<0||X>=scratch.width||Y>=scratch.height)continue;const o=(Y*scratch.width+X)*4;t+=.299*D[o]+.587*D[o+1]+.114*D[o+2];n++}}return n?t/n:128};
   return [side([50,101,118,151]),side([280,330,347,380])];
 }
-function qc(res,W,H,src){
+function qc(res,W,H,src,step){
   const items=[],add=(ok,label,fix)=>items.push({ok,label,fix});
   if(!res||!res.faceLandmarks||!res.faceLandmarks.length){add(false,'Face found','We couldn’t find a face. Face the camera with your whole face in the frame.');return {ok:false,items}}
   const L=res.faceLandmarks[0],P=i=>({x:L[i].x*W,y:L[i].y*H}),bs={};
@@ -680,9 +684,9 @@ function qc(res,W,H,src){
   add(Math.abs(pose.yaw)<=QC.yaw&&Math.abs(pose.pitch)<=QC.pitch,'Facing straight on',Math.abs(pose.yaw)>QC.yaw?'Turn your face to look square into the camera.':'Keep your chin level, phone at eye height, not above or below.');
   add(Math.abs(pose.roll)<=QC.roll,'Head level','Keep your head level, not tilted to one side.');
   add(Math.max(b('eyeBlinkLeft'),b('eyeBlinkRight'))<QC.blink,'Eyes open','Open your eyes and look at the camera.');
-  add(Math.max(b('browInnerUp'),b('browOuterUpLeft'),b('browOuterUpRight'))<QC.raise,'Brows relaxed','Relax your brows. Raised brows move the shape we measure.');
+  if(step!==1)add(Math.max(b('browInnerUp'),b('browOuterUpLeft'),b('browOuterUpRight'))<QC.raise,'Brows relaxed','Relax your brows. Raised brows move the shape we measure.');
   add(Math.max(b('mouthSmileLeft'),b('mouthSmileRight'))<QC.smile&&b('jawOpen')<.35,'Relaxed face','Relax your face, no big smile. Smiling lifts the cheeks and the brows with them.');
-  if(src){const [l,r]=faceLight(src,L,W,H),m=(l+r)/2;add(m>55&&m<230&&Math.abs(l-r)<50,'Even light',m<=55?'Find more light, like facing a window.':m>=230?'Too bright. Step out of direct sun or flash.':'Light one side only. Face the light so both sides are lit evenly.')}
+  if(src&&step!==1){const [l,r]=faceLight(src,L,W,H),m=(l+r)/2;add(m>45&&m<238&&Math.abs(l-r)<70,'Even light',m<=45?'Find more light, like facing a window.':m>=238?'Too bright. Step out of direct sun or flash.':'Light one side only. Face the light so both sides are lit evenly.')}
   return {ok:items.every(i=>i.ok),items,pose};
 }
 function showQC(q,step){
@@ -712,7 +716,7 @@ async function usePhoto(c){
   S.pts=defaults();setCrop();render();
   let res=null;
   try{const det=await finder();chip('Checking your photo…');res=det.detect(c)}catch(e){}
-  const q=qc(res,c.width,c.height,c);
+  const q=qc(res,c.width,c.height,c,step);
   if(!res||!res.faceLandmarks||!res.faceLandmarks.length){
     showQC(q,step);chip('');setView('points');
     if(step===2)chip('No face found, so photo 1’s measurement can’t carry across. Retake photo 2.');
@@ -737,19 +741,24 @@ $('use1').onclick=()=>{S.want2=false;$('next2').hidden=true;if(S.card){S.scale='
 const liveOK=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.isSecureContext&&!(document.featurePolicy&&!document.featurePolicy.allowsFeature('camera')));
 let cam=null;
 async function openCam(){
-  const v=$('camv');$('cam').className='cam';$('camtip').textContent='Starting the camera…';$('camshot').disabled=true;
+  const v=$('camv'),step=photoStep();$('cam').className='cam'+(step===1?'':' nocard');$('camtip').textContent='Starting the camera…';$('camshot').disabled=false;
+  $('camstep').innerHTML=step===1?'Photo 1 of 2: card ON<small>Hold the card flat on your forehead, in the dotted box</small>':step===2?'Photo 2 of 2: card OFF<small>Put the card down. Same spot, same pose</small>':'Your selfie<small>No card needed</small>';
   try{
-    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:1280}},audio:false});
-    cam={st,good:0,last:0,run:true};v.srcObject=st;$('cam').hidden=false;await v.play();await finder();
+    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1920},height:{ideal:1920}},audio:false});
+    cam={st,good:0,last:0,run:true,hist:[],step};v.srcObject=st;$('cam').hidden=false;await v.play();await finder();
   }catch(e){closeCam();$('livenote').hidden=false;$('livenote').textContent='The live camera isn’t available here, so use Take photo instead. We still check the photo before using it.';$('live1').hidden=$('live2').hidden=true;return}
   const tick=t=>{
     if(!cam||!cam.run)return;requestAnimationFrame(tick);
     if(t-cam.last<170||v.readyState<2||!v.videoWidth)return;cam.last=t;
     let res=null;try{res=S.det.detect(v)}catch(e){return}
-    const q=qc(res,v.videoWidth,v.videoHeight,v),bad=q.items.find(i=>!i.ok);
-    cam.good=q.ok?cam.good+1:0;$('cam').classList.toggle('ok',q.ok);$('camshot').disabled=!q.ok;
-    $('camtip').textContent=bad?bad.fix:cam.good<3?'Perfect. Hold still…':'Got it';
-    if(cam.good>=6)snap();
+    const q=qc(res,v.videoWidth,v.videoHeight,v,cam.step);cam.hist.push(q);if(cam.hist.length>6)cam.hist.shift();
+    // steady, not twitchy: green when most of the last second passed; the tip is the most common problem
+    const okN=cam.hist.filter(h=>h.ok).length,ok=okN>=Math.min(4,cam.hist.length)&&q.items.every(i=>i.ok||i.label!=='Face found'),cnt={};
+    cam.hist.forEach(h=>h.items.forEach(i=>{if(!i.ok)cnt[i.label]=(cnt[i.label]||0)+1}));
+    const worst=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0],bad=worst&&q.items.concat(...cam.hist.map(h=>h.items)).find(i=>i.label===worst);
+    cam.good=ok?cam.good+1:0;$('cam').classList.toggle('ok',ok);
+    $('camtip').textContent=ok?(cam.good<4?'Perfect. Hold still…':'Got it'):bad?bad.fix:'Line your face up with the oval';
+    if(cam.good>=5)snap();
   };
   requestAnimationFrame(tick);
 }
@@ -838,49 +847,79 @@ function noBrows(){
   if(S.nb&&S.nbSrc===S.img)return S.nb;
   const src=S.img,W=src.width,H=src.height,out=document.createElement('canvas');out.width=W;out.height=H;
   const oc=out.getContext('2d');oc.drawImage(src,0,0);
-  const sd=src.getContext('2d').getImageData(0,0,W,H).data,F=frame(),c=Math.cos(F.th),s=Math.sin(F.th),back=(u,v)=>({x:F.M.x+u*c-v*s,y:F.M.y+u*s+v*c});
-  const get=(x,y)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=W||y>=H)return null;const i=(y*W+x)*4;return [sd[i],sd[i+1],sd[i+2]]};
-  const D=dist(S.pts.A.oc,S.pts.B.oc);
-  for(const [up,lo] of BROW){
+  const F=frame(),c=Math.cos(F.th),s=Math.sin(F.th),back=(u,v)=>({x:F.M.x+u*c-v*s,y:F.M.y+u*s+v*c}),D=dist(S.pts.A.oc,S.pts.B.oc);
+  // region around both brows, with forehead above for texture
+  const all=BROW.flat(2).map(i=>S.lm[i]);
+  const X0=Math.max(0,Math.floor(Math.min(...all.map(p=>p.x))-D*.2)),X1=Math.min(W,Math.ceil(Math.max(...all.map(p=>p.x))+D*.2));
+  const Y0=Math.max(0,Math.floor(Math.min(...all.map(p=>p.y))-D*.4)),Y1=Math.min(H,Math.ceil(Math.max(...all.map(p=>p.y))+D*.16));
+  const w=X1-X0,h=Y1-Y0,n=w*h;if(w<8||h<8){S.nb=out;S.nbSrc=src;return out}
+  const id=src.getContext('2d').getImageData(X0,Y0,w,h),sd=id.data;
+  const R=new Float32Array(n),G=new Float32Array(n),B=new Float32Array(n),L=new Float32Array(n);
+  for(let k=0;k<n;k++){R[k]=sd[k*4];G[k]=sd[k*4+1];B[k]=sd[k*4+2];L[k]=.299*R[k]+.587*G[k]+.114*B[k]}
+  // brow shapes from the face mesh, drawn as masks: a tight one (always filled) and a wide one (searched for hairs)
+  const shape=(up,lo,grow,ext)=>{
     const U=up.map(i=>F.to(S.lm[i])).sort((a,b)=>a.x-b.x),Lw=lo.map(i=>F.to(S.lm[i])).sort((a,b)=>a.x-b.x);
     const at=(arr,u)=>{if(u<=arr[0].x)return arr[0].y;for(let i=1;i<arr.length;i++)if(u<=arr[i].x){const a=arr[i-1],b=arr[i],t=(u-a.x)/((b.x-a.x)||1);return a.y+(b.y-a.y)*t}return arr[arr.length-1].y};
     const u0=Math.min(U[0].x,Lw[0].x),u1=Math.max(U[U.length-1].x,Lw[Lw.length-1].x),len=u1-u0,inner=Math.abs(u0)<Math.abs(u1);
-    const ext0=len*(inner?.05:.14),ext1=len*(inner?.14:.05),pad=D*.008+1.5,fe=Math.max(3,D*.04);
-    // band per column: find where the brow hairs actually start and stop, by darkness against the forehead skin
-    const bm=(u0+u1)/2,eyes=[[159,158,160,157,161],[386,385,387,384,388]].map(e=>e.map(i=>F.to(S.lm[i]))),eye=eyes.sort((a,b)=>Math.abs(a[0].x-bm)-Math.abs(b[0].x-bm))[0],eyeTop=Math.min(...eye.map(p=>p.y));
-    const raw=[],L1=p=>p?lum(p):255;
-    for(let u=u0-ext0;u<=u1+ext1;u+=1){
-      const uc=clamp(u,u0,u1),t=at(U,uc),b=at(Lw,uc),mid=(t+b)/2,half=Math.max(2,(b-t)/2);
-      const fh=[];for(let v=mid-half-D*.11;v<mid-half-D*.05;v+=1){const q=back(u,v),p=get(q.x,q.y);if(p)fh.push(L1(p))}
-      fh.sort((a,b)=>a-b);const Ls=fh.length?fh[fh.length>>1]:200,thr=Math.min(Ls-22,Ls*.8),hair=v=>{const q=back(u,v);return L1(get(q.x,q.y))<thr};
-      const lim0=mid-half*1.9,lim1=Math.min(mid+half*2.6,eyeTop-D*.035);let top=mid-half*.6,bot=Math.min(mid+half*.6,lim1),miss=0;
-      for(let v=mid;v>lim0;v-=1){if(hair(v)){top=Math.min(top,v);miss=0}else if(++miss>3)break}
-      miss=0;for(let v=mid;v<lim1;v+=1){if(hair(v)){bot=Math.max(bot,v);miss=0}else if(++miss>3)break}
-      const taper=u<u0?1-(u0-u)/ext0:u>u1?1-(u-u1)/ext1:1,sh=Math.sqrt(Math.max(0,taper)),m2=(top+bot)/2,hh=(bot-top)/2*(.3+.7*sh)+pad;
-      raw.push({u,top:m2-hh,bot:Math.min(m2+hh,lim1+pad)});
-    }
-    const med1=(arr,i,key,r)=>{const w=arr.slice(Math.max(0,i-r),i+r+1).map(c=>c[key]).sort((a,b)=>a-b);return w[w.length>>1]};
-    const cols=raw.map((c,i)=>{const top=med1(raw,i,'top',4),bot=med1(raw,i,'bot',4),above=[],below=[];
-      for(let v=top-D*.035;v<top-D*.006;v+=1){const q=back(c.u,v),p=get(q.x,q.y);if(p)above.push(p)}
-      for(let v=bot+D*.006;v<bot+D*.022;v+=1){const q=back(c.u,v),p=get(q.x,q.y);if(p)below.push(p)}
-      const pick=a=>a.length?med(a.sort((p,q)=>lum(q)-lum(p)).slice(0,Math.ceil(a.length*.6))):null;
-      return {u:c.u,top,bot,a:pick(above),b:pick(below)}});
-    const n=cols.length,k=Math.max(3,Math.round(n*.06)),sm=key=>cols.map((_,i)=>{const w=cols.slice(Math.max(0,i-k),i+k+1).map(c=>c[key]).filter(Boolean);return w.length?[0,1,2].map(j=>w.reduce((t,x)=>t+x[j],0)/w.length):[200,170,150]});
-    const A=sm('a'),B=sm('b');
-    // pixel pass over the band's bounding box
-    const corners=cols.flatMap(c=>[back(c.u,c.top-fe),back(c.u,c.bot+fe)]),x0=Math.max(0,Math.floor(Math.min(...corners.map(p=>p.x)))),x1=Math.min(W,Math.ceil(Math.max(...corners.map(p=>p.x)))),y0=Math.max(0,Math.floor(Math.min(...corners.map(p=>p.y)))),y1=Math.min(H,Math.ceil(Math.max(...corners.map(p=>p.y))));
-    if(x1<=x0||y1<=y0)continue;
-    const img=oc.getImageData(x0,y0,x1-x0,y1-y0),d=img.data,bw=x1-x0;
-    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
-      const q=F.to({x,y}),i=Math.round(q.x-(u0-ext0));if(i<0||i>=n)continue;
-      const cl=cols[i],dv=q.y<cl.top?cl.top-q.y:q.y>cl.bot?q.y-cl.bot:0;if(dv>=fe)continue;
-      const al=(dv?1-dv/fe:1)*clamp(Math.min(i,n-1-i)/fe,0,1),t0=clamp((q.y-cl.top)/((cl.bot-cl.top)||1),0,1),t=t0<.45?0:((t0-.45)/.55)**2*.75,o=((y-y0)*bw+(x-x0))*4;
-      const sh=cl.bot-cl.top+D*.012,sp=back(q.x,q.y-sh),tx=get(sp.x,sp.y)||A[i];
-      for(let j=0;j<3;j++){const f=tx[j]+(A[i][j]*(1-t)+B[i][j]*t-A[i][j]);d[o+j]=d[o+j]*(1-al)+f*al}
-    }
-    oc.putImageData(img,x0,y0);
-  }
-  S.nb=out;S.nbSrc=S.img;return out;
+    const e0=len*(inner?ext*.35:ext),e1=len*(inner?ext:ext*.35),top=[],bot=[];
+    for(let k=0;k<=40;k++){const u=u0-e0+(len+e0+e1)*k/40,uc=clamp(u,u0,u1),t=at(U,uc),b=at(Lw,uc),m=(t+b)/2,hf=Math.max(2,(b-t)/2);
+      const tp=u<u0?1-(u0-u)/e0:u>u1?1-(u-u1)/e1:1,g=(hf*(1+grow)+D*.01)*(.3+.7*Math.sqrt(Math.max(0,tp)));
+      top.push(back(u,m-g));bot.push(back(u,m+g))}
+    return top.concat(bot.reverse());
+  };
+  const mk=document.createElement('canvas');mk.width=w;mk.height=h;const mc=mk.getContext('2d',{willReadFrequently:true});
+  const maskOf=(grow,ext)=>{mc.clearRect(0,0,w,h);mc.fillStyle='#fff';for(const [up,lo] of BROW){const P=shape(up,lo,grow,ext);mc.beginPath();P.forEach((p,k)=>k?mc.lineTo(p.x-X0,p.y-Y0):mc.moveTo(p.x-X0,p.y-Y0));mc.closePath();mc.fill()}
+    const d=mc.getImageData(0,0,w,h).data,m=new Float32Array(n);for(let k=0;k<n;k++)m[k]=d[k*4+3]/255;return m};
+  const core=maskOf(.15,.04),wide=maskOf(1.1,.2);
+  // keep clear of the eyes: nothing below the upper lid line (less a margin) is touched
+  // keep clear of the eyes: fade out above each upper-lid curve, so nothing near the lashes is touched
+  const lids=[[33,246,161,160,159,158,157,173,133],[263,466,388,387,386,385,384,398,362]].map(e=>e.map(i=>F.to(S.lm[i])).sort((a,b)=>a.x-b.x));
+  const lidAt=(lid,u)=>{if(u<=lid[0].x)return lid[0].y;for(let i=1;i<lid.length;i++)if(u<=lid[i].x){const a=lid[i-1],b=lid[i],t=(u-a.x)/((b.x-a.x)||1);return a.y+(b.y-a.y)*t}return lid[lid.length-1].y};
+  const lc=lids.map(l=>(l[0].x+l[l.length-1].x)/2),fz=D*.03;
+  const safe=new Float32Array(n);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=F.to({x:x+X0,y:y+Y0}),e=Math.abs(q.x-lc[0])<Math.abs(q.x-lc[1])?0:1,ly=lidAt(lids[e],q.x)-D*.012;safe[y*w+x]=clamp((ly-q.y)/fz,0,1)}
+  // skin brightness around each pixel, ignoring the brows themselves, then hairs = clearly darker than that skin
+  const blur=(a,r)=>{const t=new Float32Array(n),o=new Float32Array(n);for(let y=0;y<h;y++){let acc=0;const row=y*w;for(let x=-r;x<w;x++){if(x+r<w)acc+=a[row+x+r];if(x-r-1>=0)acc-=a[row+x-r-1];if(x>=0)t[row+x]=acc}}
+    for(let x=0;x<w;x++){let acc=0;for(let y=-r;y<h;y++){if(y+r<h)acc+=t[(y+r)*w+x];if(y-r-1>=0)acc-=t[(y-r-1)*w+x];if(y>=0)o[y*w+x]=acc}}return o};
+  const known=new Float32Array(n),LK=new Float32Array(n);for(let k=0;k<n;k++){known[k]=core[k]>.5?0:1;LK[k]=L[k]*known[k]}
+  const rb=Math.max(4,Math.round(D*.09)),bl=blur(LK,rb),bk=blur(known,rb);
+  let hole=new Float32Array(n);const dim=new Uint8Array(n);
+  for(let k=0;k<n;k++){const bg=bk[k]>0?bl[k]/bk[k]:L[k],hair=wide[k]>.5&&L[k]<bg*.86&&L[k]<bg-12;dim[k]=wide[k]>.5&&L[k]<bg*.93?1:0;hole[k]=safe[k]>0&&(core[k]>.5||hair)?1:0}
+  // close small gaps between hairs and grow a little past their tips
+  const r1=Math.max(1,Math.round(D*.012)),gr=blur(hole,r1),side=(2*r1+1)**2;for(let k=0;k<n;k++)hole[k]=safe[k]>0&&gr[k]>side*.18?1:0;
+  // smooth fill from the surrounding skin (push-pull)
+  // seamless clone: copy real skin from the forehead above, then blend its brightness and colour smoothly into the edges all round
+  let hmax=0;for(let x=0;x<w;x++){let t=-1,b=-1;for(let y=0;y<h;y++)if(hole[y*w+x]){if(t<0)t=y;b=y}if(t>=0)hmax=Math.max(hmax,b-t+1)}
+  const sh=hmax+Math.round(D*.025),CH=[R,G,B],unk=new Float32Array(n),dif=[0,1,2].map(()=>new Float32Array(n));
+  // match only the forehead and the sides; the shadowed lid crease below would drag the fill grey
+  const hb=new Int32Array(w).fill(-1);for(let x=0;x<w;x++)for(let y=h-1;y>=0;y--)if(hole[y*w+x]){hb[x]=y;break}
+  for(let k=0;k<n;k++){const y=(k/w)|0,x=k-y*w,ks=k-sh*w,ok=y-sh>=0&&!hole[ks]&&!dim[ks],below=hb[x]>=0&&y>hb[x];unk[k]=hole[k]||dim[k]||below||!ok?1:0;if(!unk[k])for(let j=0;j<3;j++)dif[j][k]=CH[j][k]-CH[j][ks]}
+  const corr=pushPull(dif,unk,w,h,0);
+  // and a second version matched on every side, used towards the bottom so it meets the lid without a seam
+  const unk2=new Float32Array(n);for(let k=0;k<n;k++){const y=(k/w)|0,ks=k-sh*w,ok=y-sh>=0&&!hole[ks]&&!dim[ks];unk2[k]=hole[k]||(dim[k]&&safe[k]>0)||!ok?1:0}
+  const corr2=pushPull(dif,unk2,w,h,0),ht=new Int32Array(w).fill(-1);for(let x=0;x<w;x++)for(let y=0;y<h;y++)if(hole[y*w+x]){ht[x]=y;break}
+  const r2=Math.max(1,Math.round(D*.012)),edge=blur(hole,r2),s2=(2*r2+1)**2;
+  const od=oc.getImageData(X0,Y0,w,h),o=od.data;
+  for(let k=0;k<n;k++){const a=Math.min(1,edge[k]/s2*2)*safe[k];if(a<=0)continue;const y=(k/w)|0,ks=y-sh>=0?k-sh*w:k;
+    const x=k-y*w,tb=hb[x]>ht[x]?clamp(((y-ht[x])/(hb[x]-ht[x])-.55)/.45,0,1):0,mb=tb*tb*(3-2*tb);
+    for(let j=0;j<3;j++){const f=CH[j][ks]+corr[j][k]*(1-mb)+corr2[j][k]*mb;o[k*4+j]=o[k*4+j]*(1-a)+clamp(f,0,255)*a}}
+  oc.putImageData(od,X0,Y0);
+  S.nb=out;S.nbSrc=src;return out;
+}
+function pushPull(chs,hole,w,h,fb=180){
+  // premultiplied pyramid: known pixels weight 1, hole 0; go down averaging, come back up filling gaps bilinearly
+  const lv=[];let cw=w,ch=h,P=chs.map(c=>{const a=new Float32Array(w*h);for(let k=0;k<w*h;k++)a[k]=hole[k]?0:c[k];return a}),Wt=new Float32Array(w*h);for(let k=0;k<w*h;k++)Wt[k]=hole[k]?0:1;
+  lv.push({w:cw,h:ch,P,Wt});
+  while(cw>1||ch>1){const nw=Math.ceil(cw/2),nh=Math.ceil(ch/2),nP=P.map(()=>new Float32Array(nw*nh)),nW=new Float32Array(nw*nh);
+    for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){let sw=0;const sp=[0,0,0];for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const X=2*x+dx,Y=2*y+dy;if(X>=cw||Y>=ch)continue;const k=Y*cw+X;sw+=Wt[k];for(let j=0;j<3;j++)sp[j]+=P[j][k]}
+      const k=y*nw+x,m=Math.min(1,sw);nW[k]=m;for(let j=0;j<3;j++)nP[j][k]=sw>0?sp[j]/sw*m:0}
+    cw=nw;ch=nh;P=nP;Wt=nW;lv.push({w:cw,h:ch,P,Wt})}
+  let Q=lv[lv.length-1].P.map((a,j)=>{const t=new Float32Array(a.length);for(let k=0;k<a.length;k++)t[k]=lv[lv.length-1].Wt[k]>0?a[k]/lv[lv.length-1].Wt[k]:fb;return t});
+  for(let l=lv.length-2;l>=0;l--){const L=lv[l],U=lv[l+1],nQ=L.P.map(()=>new Float32Array(L.w*L.h));
+    for(let y=0;y<L.h;y++){const fy=clamp((y+.5)/2-.5,0,U.h-1),y0=Math.floor(fy),y1=Math.min(U.h-1,y0+1),ty=fy-y0;
+      for(let x=0;x<L.w;x++){const fx=clamp((x+.5)/2-.5,0,U.w-1),x0=Math.floor(fx),x1=Math.min(U.w-1,x0+1),tx=fx-x0,k=y*L.w+x,wf=L.Wt[k];
+        for(let j=0;j<3;j++){const q=Q[j],up=(q[y0*U.w+x0]*(1-tx)+q[y0*U.w+x1]*tx)*(1-ty)+(q[y1*U.w+x0]*(1-tx)+q[y1*U.w+x1]*tx)*ty;nQ[j][k]=L.P[j][k]+(1-wf)*up}}}
+    Q=nQ}
+  return Q;
 }
 function paintOut(src,card){
   const W=src.width,H=src.height,a=card.a,b=card.b,w=dist(a,b),ex={x:(b.x-a.x)/w,y:(b.y-a.y)/w},up={x:ex.y,y:-ex.x},h=w*54/CARD_MM;
