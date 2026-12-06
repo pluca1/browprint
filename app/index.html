@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>/* lets the AI brow fill use all phone cores (needs cross-origin isolation, set up by a tiny service worker) */if(window.top===window&&location.protocol==="https:"){window.coi={coepCredentialless:()=>false};document.write('<script src="coi-serviceworker.min.js"><\/script>')}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Browprint</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
 <style>
 /* VOICE: a beauty counter tool, warm and exact, never fussy.
    IDEA: a brow artist's mapping sheet: the face, the mapped shape, a mm ruler.
@@ -98,7 +99,8 @@ button:focus-visible,input:focus-visible,label.btn:focus-within{outline:3px soli
 .qc.good .checks{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:0}.qc.good .checks small{display:none}
 .qc.good{padding:14px 18px}.qc.good h2{font-size:18px}.qc.good .checks{gap:4px 10px;font-size:14px}.qc.good .checks li{grid-template-columns:18px minmax(0,1fr);gap:6px}.qc.good .checks i{width:18px;height:18px;font-size:11px;margin-top:2px}
 .cam{position:fixed;inset:0;z-index:50;background:#000}
-.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam .stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100vw;aspect-ratio:3/4;max-height:100dvh}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;transform:scaleX(-1)}
 .camg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:.8;stroke-dasharray:3 2;transition:stroke .2s}
 .cam.ok .camg{stroke:#3ddc84;stroke-width:1.4;stroke-dasharray:none}
 .camhead{position:absolute;top:max(14px,env(safe-area-inset-top));left:16px;right:16px;display:grid;gap:8px;justify-items:center}
@@ -185,11 +187,12 @@ button:focus-visible,input:focus-visible,label.btn:focus-within{outline:3px soli
       <label class="tick"><input type="checkbox" id="hascard" checked> I have a card for photo 1</label>
       <p class="note" id="measured" hidden style="margin:-6px 0 12px">Your face is already measured from a card photo on this device, so you only need photo 2. Tick the box to measure again.</p>
       <div class="acts">
-        <label class="btn primary" id="uplab"><span id="uptxt">Take photo 1 (with card)</span><input id="up" type="file" accept="image/*"></label>
-        <button id="live1" hidden>Live camera with guide</button>
+        <button class="primary" id="take1"><span id="uptxt">Take photo 1 (with card)</span></button>
+        <label class="btn" id="uplab">Upload an existing photo<input id="up" type="file" accept="image/*"></label>
+        <input id="upc" type="file" accept="image/*" capture="user" hidden>
       </div>
       <p class="note" id="livenote" hidden></p>
-      <p class="muted" style="margin:10px 0 0">Tap <b>Take Photo</b> to use your camera, or pick one from your library. Your photo never leaves this device.</p>
+      <p class="muted" style="margin:10px 0 0"><b>Take photo</b> opens the camera with a guide that goes green when you’re lined up. Your photos never leave this device.</p>
     </div>
   </div>
 
@@ -210,7 +213,7 @@ button:focus-visible,input:focus-visible,label.btn:focus-within{outline:3px soli
       <h2>Now photo 2, without the card</h2>
       <p id="n2t" style="margin:0 0 10px"></p>
       <ol><li>Put the card down.</li><li>Same spot and light, phone at the same height and distance.</li><li>Look straight at the camera and relax your face and brows.</li></ol>
-      <div class="acts"><label class="btn primary">Take photo 2<input id="up2" type="file" accept="image/*"></label><button id="live2" hidden>Live camera with guide</button><button id="use1">Use photo 1 instead</button></div>
+      <div class="acts"><button class="primary" id="take2">Take photo 2</button><label class="btn">Upload an existing photo<input id="up2" type="file" accept="image/*"></label><button id="use1">Use photo 1 instead</button></div>
       <p class="note">Photo 2 is the one you try styles on. The card’s measurement carries across using your eye corners and irises, so nothing gets painted over.</p>
     </div>
     <div class="calib" id="calib" hidden>
@@ -387,8 +390,8 @@ dialog.pd::backdrop{background:rgba(20,12,10,.55)}
 <footer class="band"><div class="wrap muted">Prototype for testing the idea. Sizes come from the photo, so check the first stencils against your face before ordering in bulk. The face finder runs in your browser; nothing is uploaded.</div></footer>
 
 <div class="cam" id="cam" hidden role="dialog" aria-label="Camera">
-  <video id="camv" playsinline muted></video>
-  <svg class="camg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><ellipse cx="50" cy="52" rx="27" ry="36"/><rect id="camcard" x="38" y="17" width="24" height="15" rx="1.6"/></svg>
+  <div class="stage" id="camstage"><video id="camv" playsinline muted></video>
+  <svg class="camg" id="camsvg" viewBox="0 0 100 133" preserveAspectRatio="none" aria-hidden="true"><ellipse id="camoval" cx="50" cy="70" rx="23" ry="31"/><rect id="camcard" x="38" y="34" width="24" height="15" rx="1.6"/></svg></div>
   <div class="camhead"><p class="camstep" id="camstep"></p><p class="camtip" id="camtip" role="status">Starting the camera…</p></div>
   <div class="camb"><button id="camx">Cancel</button><button class="shut" id="camshot" disabled aria-label="Take photo"></button><span></span></div>
 </div>
@@ -497,7 +500,7 @@ function draw(){
   cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#111';cx.fillRect(0,0,cv.width,cv.height);
   cx.setTransform(S.k,0,0,S.k,-C.x*S.k,-C.y*S.k);
   $('vbar').hidden=!!(S.calib||S.scan||S.view!=='look');
-  cx.drawImage($('erase').checked&&S.lm&&!S.calib&&!S.scan?noBrows():S.img,0,0);
+  cx.drawImage($('erase').checked&&S.lm&&!S.calib&&!S.scan?browless():S.img,0,0);
   if(S.scan){drawScan();return}
   cx.save();cx.translate(F.M.x,F.M.y);cx.rotate(F.th);
   for(const side of S.calib?[]:['A','B']){
@@ -658,7 +661,7 @@ async function loadPhoto(file){
   im.src=url;
 }
 /* ---------- photo checks: angle, distance, expression, light ---------- */
-const QC={yaw:12,pitch:20,roll:8,near:.78,far:.12,irisPx:7,raise:.6,smile:.75,blink:.6,match:.08};
+const QC={yaw:12,pitch:20,roll:8,near:.8,far:.1,irisPx:7,raise:.65,smile:.8,blink:.6,match:.1};
 function poseOf(res){
   const m=res.facialTransformationMatrixes&&res.facialTransformationMatrixes[0];if(!m||!m.data)return null;
   const d=m.data,g=180/Math.PI;return {yaw:Math.asin(clamp(-d[2],-1,1))*g,pitch:Math.atan2(d[6],d[10])*g,roll:Math.atan2(d[1],d[0])*g};
@@ -734,7 +737,7 @@ function afterQC(){
   else{setCrop();setView('look')}
 }
 $('qany').onclick=()=>{$('qca').hidden=true;afterQC()};
-$('qretake').onclick=()=>{if(liveOK())openCam();else (S.step===2?$('up2'):$('up')).click()};
+$('qretake').onclick=()=>takePhoto(S.step===2);
 $('up2').onchange=e=>{S.want2=true;loadPhoto(e.target.files[0]);e.target.value=''};
 $('use1').onclick=()=>{S.want2=false;$('next2').hidden=true;if(S.card){S.scale='card';S.img=paintOut(S.orig,S.card);ID=null;chip('Card painted out. Swipe to try styles.');setTimeout(()=>chip(''),2500)}setCrop();setView('look')};
 /* ---------- live camera: goes green only when every check passes ---------- */
@@ -744,9 +747,9 @@ async function openCam(){
   const v=$('camv'),step=photoStep();$('cam').className='cam'+(step===1?'':' nocard');$('camtip').textContent='Starting the camera…';$('camshot').disabled=false;
   $('camstep').innerHTML=step===1?'Photo 1 of 2: card ON<small>Hold the card flat on your forehead, in the dotted box</small>':step===2?'Photo 2 of 2: card OFF<small>Put the card down. Same spot, same pose</small>':'Your selfie<small>No card needed</small>';
   try{
-    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1920},height:{ideal:1920}},audio:false});
-    cam={st,good:0,last:0,run:true,hist:[],step};v.srcObject=st;$('cam').hidden=false;await v.play();await finder();
-  }catch(e){closeCam();$('livenote').hidden=false;$('livenote').textContent='The live camera isn’t available here, so use Take photo instead. We still check the photo before using it.';$('live1').hidden=$('live2').hidden=true;return}
+    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1920},height:{ideal:1440},aspectRatio:{ideal:4/3}},audio:false});
+    cam={st,good:0,last:0,run:true,hist:[],step};v.srcObject=st;$('cam').hidden=false;await v.play();fitStage();await finder();
+  }catch(e){closeCam();$('livenote').hidden=false;$('livenote').textContent='The live camera couldn’t start here, so your phone’s own camera will open instead. We still check the photo before using it.';$('upc').click();return}
   const tick=t=>{
     if(!cam||!cam.run)return;requestAnimationFrame(tick);
     if(t-cam.last<170||v.readyState<2||!v.videoWidth)return;cam.last=t;
@@ -768,11 +771,21 @@ function snap(){
   c.getContext('2d').drawImage(v,0,0);closeCam();usePhoto(c);
 }
 $('camx').onclick=closeCam;$('camshot').onclick=snap;
-$('live1').onclick=()=>{S.want2=false;openCam()};$('live2').onclick=()=>{S.want2=true;openCam()};
-if(liveOK()){$('live1').hidden=false;$('live2').hidden=false}
+// whole camera picture shown (not cropped), with the oval and card box drawn to match it
+function fitStage(){
+  const v=$('camv'),vw=v.videoWidth||3,vh=v.videoHeight||4,st=$('camstage'),H=100*vh/vw;
+  st.style.aspectRatio=`${vw}/${vh}`;st.style.width=`min(100vw, calc(100dvh * ${vw/vh}))`;
+  $('camsvg').setAttribute('viewBox',`0 0 100 ${H.toFixed(1)}`);
+  const o=$('camoval'),rx=vw<vh?22:15,ry=rx*1.36,cy=H*.54;o.setAttribute('cx',50);o.setAttribute('cy',cy.toFixed(1));o.setAttribute('rx',rx);o.setAttribute('ry',ry.toFixed(1));
+  const c=$('camcard'),cw=rx*1.1,ch=cw*54/85.6;c.setAttribute('x',(50-cw/2).toFixed(1));c.setAttribute('y',(cy-ry*.82).toFixed(1));c.setAttribute('width',cw.toFixed(1));c.setAttribute('height',ch.toFixed(1));
+}
+$('camv').addEventListener('resize',fitStage);addEventListener('resize',()=>{if(cam)fitStage()});
+const takePhoto=two=>{S.want2=two;if(liveOK())openCam();else $('upc').click()};
+$('take1').onclick=()=>takePhoto(false);$('take2').onclick=()=>takePhoto(true);
+$('upc').onchange=e=>{loadPhoto(e.target.files[0]);e.target.value=''};
 $('hascard').onchange=upText;
 $('up').onchange=e=>{S.want2=false;loadPhoto(e.target.files[0]);e.target.value=''};
-window.bfDebug={finder,QC,noBrows:()=>noBrows(),get S(){return S},get ruler(){return ruler}};
+window.bfDebug={finder,QC,noBrows:()=>noBrows(),get mask(){return S.nbMask},get S(){return S},get ruler(){return ruler}};
 $('newp').onclick=()=>{S.want2=false;closeCam();showMeasured();$('pick').hidden=false;$('work').hidden=true;$('shop').hidden=true;$('up').value='';window.scrollTo(0,0)};
 
 /* ---------- shapes strip ---------- */
@@ -871,7 +884,6 @@ function noBrows(){
   const maskOf=(grow,ext)=>{mc.clearRect(0,0,w,h);mc.fillStyle='#fff';for(const [up,lo] of BROW){const P=shape(up,lo,grow,ext);mc.beginPath();P.forEach((p,k)=>k?mc.lineTo(p.x-X0,p.y-Y0):mc.moveTo(p.x-X0,p.y-Y0));mc.closePath();mc.fill()}
     const d=mc.getImageData(0,0,w,h).data,m=new Float32Array(n);for(let k=0;k<n;k++)m[k]=d[k*4+3]/255;return m};
   const core=maskOf(.15,.04),wide=maskOf(1.1,.2);
-  // keep clear of the eyes: nothing below the upper lid line (less a margin) is touched
   // keep clear of the eyes: fade out above each upper-lid curve, so nothing near the lashes is touched
   const lids=[[33,246,161,160,159,158,157,173,133],[263,466,388,387,386,385,384,398,362]].map(e=>e.map(i=>F.to(S.lm[i])).sort((a,b)=>a.x-b.x));
   const lidAt=(lid,u)=>{if(u<=lid[0].x)return lid[0].y;for(let i=1;i<lid.length;i++)if(u<=lid[i].x){const a=lid[i-1],b=lid[i],t=(u-a.x)/((b.x-a.x)||1);return a.y+(b.y-a.y)*t}return lid[lid.length-1].y};
@@ -886,7 +898,7 @@ function noBrows(){
   for(let k=0;k<n;k++){const bg=bk[k]>0?bl[k]/bk[k]:L[k],hair=wide[k]>.5&&L[k]<bg*.86&&L[k]<bg-12;dim[k]=wide[k]>.5&&L[k]<bg*.93?1:0;hole[k]=safe[k]>0&&(core[k]>.5||hair)?1:0}
   // close small gaps between hairs and grow a little past their tips
   const r1=Math.max(1,Math.round(D*.012)),gr=blur(hole,r1),side=(2*r1+1)**2;for(let k=0;k<n;k++)hole[k]=safe[k]>0&&gr[k]>side*.18?1:0;
-  // smooth fill from the surrounding skin (push-pull)
+  S.nbMask={X0,Y0,w,h,hole,safe,D,src};
   // seamless clone: copy real skin from the forehead above, then blend its brightness and colour smoothly into the edges all round
   let hmax=0;for(let x=0;x<w;x++){let t=-1,b=-1;for(let y=0;y<h;y++)if(hole[y*w+x]){if(t<0)t=y;b=y}if(t>=0)hmax=Math.max(hmax,b-t+1)}
   const sh=hmax+Math.round(D*.025),CH=[R,G,B],unk=new Float32Array(n),dif=[0,1,2].map(()=>new Float32Array(n));
@@ -904,6 +916,70 @@ function noBrows(){
     for(let j=0;j<3;j++){const f=CH[j][ks]+corr[j][k]*(1-mb)+corr2[j][k]*mb;o[k*4+j]=o[k*4+j]*(1-a)+clamp(f,0,255)*a}}
   oc.putImageData(od,X0,Y0);
   S.nb=out;S.nbSrc=src;return out;
+}
+/* ---------- AI brow removal: LaMa inpainting model running on the phone (56 MB, downloaded once, then cached) ---------- */
+const AI={sess:null,loading:null,job:null,fail:false};
+function browless(){
+  if(S.nbAI&&S.nbAISrc===S.img)return S.nbAI;
+  const quick=noBrows();
+  if(!AI.fail&&!AI.job)AI.job=aiBrows().catch(e=>{console.warn('AI fill',e);AI.fail=true;chip('The AI fill couldn’t run on this phone, so you’re seeing the quick version.');setTimeout(()=>chip(''),3500)}).finally(()=>{AI.job=null});
+  return quick;
+}
+const loadScript=src=>new Promise((ok,no)=>{if(window.ort)return ok();const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=no;document.head.appendChild(t)});
+async function fetchModel(url,prog){
+  let r=null,cache=null;try{cache=await caches.open('browprint-ai-v1');r=await cache.match(url)}catch(e){}
+  if(r)return new Uint8Array(await r.arrayBuffer());
+  const n=await fetch(url);if(!n.ok)throw new Error('model '+n.status);
+  const total=+n.headers.get('content-length')||55730528,rd=n.body.getReader(),parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;prog(got,total)}
+  const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+  try{cache&&await cache.put(url,new Response(buf,{headers:{'content-type':'application/octet-stream'}}))}catch(e){}
+  return buf;
+}
+async function aiSession(){
+  if(AI.sess)return AI.sess;
+  if(!AI.loading)AI.loading=(async()=>{
+    await loadScript('ort/ort.webgpu.min.js');
+    ort.env.wasm.wasmPaths=new URL('ort/',location.href).href;
+    ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;
+    const buf=await fetchModel('models/lama_w8.onnx',(g,t)=>chip(`Getting the AI brow remover, first time only: ${Math.round(g/1e6)} of ${Math.round(t/1e6)} MB`));
+    chip('Starting the AI brow remover…');
+    let sess=null;
+    if('gpu' in navigator){try{sess=await ort.InferenceSession.create(buf,{executionProviders:['webgpu']})}catch(e){sess=null}}
+    if(!sess)sess=await ort.InferenceSession.create(buf,{executionProviders:['wasm']});
+    return AI.sess=sess;
+  })().catch(e=>{AI.loading=null;throw e});
+  return AI.loading;
+}
+async function aiBrows(){
+  const m=S.nbMask;if(!m||!m.src)return;const src=m.src,sess=await aiSession();if(S.img!==src)return;
+  chip('Removing your brows with AI. This takes a few seconds…');
+  const {X0,Y0,w,h,hole,safe,D}=m,n=w*h;
+  // generous mask (the model likes room), never into the eyes
+  const r=Math.max(2,Math.round(D*.03)),grow=new Float32Array(n);
+  {const t=new Float32Array(n);for(let y=0;y<h;y++){let a=0;const row=y*w;for(let x=-r;x<w;x++){if(x+r<w)a+=hole[row+x+r];if(x-r-1>=0)a-=hole[row+x-r-1];if(x>=0)t[row+x]=a}}
+   for(let x=0;x<w;x++){let a=0;for(let y=-r;y<h;y++){if(y+r<h)a+=t[(y+r)*w+x];if(y-r-1>=0)a-=t[(y-r-1)*w+x];if(y>=0)grow[y*w+x]=a>0&&safe[y*w+x]>.2?1:0}}}
+  // square crop with context around both brows, scaled to the model's 512 × 512
+  const side=Math.round(Math.max(w,h)*1.1),sx=Math.round(X0+w/2-side/2),sy=Math.round(Y0+h/2-side/2),Z=512;
+  const ic=document.createElement('canvas');ic.width=ic.height=Z;const ix=ic.getContext('2d',{willReadFrequently:true});ix.imageSmoothingQuality='high';
+  ix.fillStyle='#808080';ix.fillRect(0,0,Z,Z);ix.drawImage(src,sx,sy,side,side,0,0,Z,Z);
+  const mc=document.createElement('canvas');mc.width=w;mc.height=h;const mx=mc.getContext('2d'),md=mx.createImageData(w,h);
+  for(let k=0;k<n;k++){md.data[k*4+3]=grow[k]?255:0}mx.putImageData(md,0,0);
+  const mz=document.createElement('canvas');mz.width=mz.height=Z;const mzx=mz.getContext('2d',{willReadFrequently:true});mzx.drawImage(mc,(X0-sx)*Z/side,(Y0-sy)*Z/side,w*Z/side,h*Z/side);
+  const px=ix.getImageData(0,0,Z,Z).data,mp=mzx.getImageData(0,0,Z,Z).data,img=new Float32Array(3*Z*Z),msk=new Float32Array(Z*Z);
+  for(let k=0;k<Z*Z;k++){img[k]=px[k*4]/255;img[Z*Z+k]=px[k*4+1]/255;img[2*Z*Z+k]=px[k*4+2]/255;msk[k]=mp[k*4+3]>20?1:0}
+  const t0=performance.now();
+  const res=await sess.run({image:new ort.Tensor('float32',img,[1,3,Z,Z]),mask:new ort.Tensor('float32',msk,[1,1,Z,Z])});
+  const o=res[sess.outputNames[0]].data,oc=document.createElement('canvas');oc.width=oc.height=Z;const ox=oc.getContext('2d'),od=ox.createImageData(Z,Z);
+  const sc=o.length&&Math.max(...o.slice(0,5000))<=1.5?255:1;
+  for(let k=0;k<Z*Z;k++){od.data[k*4]=o[k]*sc;od.data[k*4+1]=o[Z*Z+k]*sc;od.data[k*4+2]=o[2*Z*Z+k]*sc;od.data[k*4+3]=255}ox.putImageData(od,0,0);
+  // paste back only inside the mask, with a soft edge
+  const fr=Math.max(1,Math.round(D*.01)),fa=document.createElement('canvas');fa.width=w;fa.height=h;const fx=fa.getContext('2d');fx.filter=`blur(${fr}px)`;fx.drawImage(mc,0,0);
+  const lay=document.createElement('canvas');lay.width=w;lay.height=h;const lx=lay.getContext('2d');lx.imageSmoothingQuality='high';
+  lx.drawImage(oc,0,0,Z,Z,sx-X0,sy-Y0,side,side);lx.globalCompositeOperation='destination-in';lx.drawImage(fa,0,0);
+  const out=document.createElement('canvas');out.width=src.width;out.height=src.height;const outx=out.getContext('2d');outx.drawImage(src,0,0);outx.drawImage(lay,X0,Y0);
+  if(S.img!==src)return;
+  S.nbAI=out;S.nbAISrc=src;S.aiMs=Math.round(performance.now()-t0);chip('');render();
 }
 function pushPull(chs,hole,w,h,fb=180){
   // premultiplied pyramid: known pixels weight 1, hole 0; go down averaging, come back up filling gaps bilinearly
