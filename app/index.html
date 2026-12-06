@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a beauty counter tool, warm and exact, never fussy.
+   IDEA: a brow artist's mapping sheet: the face, the mapped shape, a mm ruler.
+   PICTURE: the customer's own photo with the stencil drawn on it, large.
+   COLOUR and TYPE: white ground, cocoa ink, blush fields, one rose accent; Outfit throughout.
+   LAYOUT: photo first, shape strip under it, then fit controls, measurements and export. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16100d);--ink:light-dark(#2a1c16,#f6ece7);--soft:light-dark(#6e5a50,#c7b3a9);--blush:light-dark(#f7e4de,#2b1f1a);--line:light-dark(#ead6cf,#3d2d26);--rose:light-dark(#c93d5a,#ff7d93);--card:light-dark(#fff,#1f1713)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+button,.btn{font:600 16px Outfit,system-ui,sans-serif;min-height:44px;padding:10px 18px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,label.btn:focus-within{outline:3px solid var(--rose);outline-offset:2px}
+.primary{background:var(--rose);border-color:var(--rose);color:#fff}
+.muted{color:var(--soft);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-bottom:12px}.top h1{font-size:clamp(32px,6vw,48px);font-weight:700}
+.top p{margin:8px 0 0;max-width:60ch;color:var(--soft)}
+.brand{display:flex;align-items:center;gap:12px;letter-spacing:-.01em}.brand svg{width:clamp(48px,8vw,64px);height:auto;flex:none}
+.top .tagline{margin:6px 0 0;font-size:20px;font-weight:600;color:var(--ink)}
+.tag{display:inline-block;font-size:13px;background:var(--blush);color:var(--ink);padding:3px 10px;border-radius:999px;margin-bottom:10px}
+</style>
+<header class="band top"><div class="wrap">
+  <span class="tag">Prototype</span>
+  <h1 class="brand"><svg viewBox="0 0 64 26" aria-hidden="true"><path d="M4 18C10 8 20 5 28 7l1 4C21 10 13 13 7 20z" fill="var(--rose)"/><path d="M60 18C54 8 44 5 36 7l-1 4c8-1 16 2 22 9z" fill="var(--rose)"/><path d="M28 23q4-6 8 0" stroke="var(--ink)" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Browprint</h1>
+  <p class="tagline">Brows, made to measure.</p>
+  <p>Take a selfie, try brow shapes drawn to your face, then order stick-on stencils cut to fit you exactly.</p>
+</div></header>
+
+<style>
+.stage{padding-top:0}
+.pick{background:var(--blush);border-radius:24px;padding:clamp(20px,4vw,40px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+.pick svg{width:100%;height:auto;max-height:320px}
+.pick h2{font-size:28px;margin-bottom:12px}
+.pick ul{padding-left:20px;margin:14px 0 0;color:var(--soft)}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.acts input{position:absolute;opacity:0;width:1px;height:1px}
+.view{position:sticky;top:0;z-index:5;background:#111;border-radius:0 0 20px 20px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+#cv{display:block;width:auto;height:auto;max-width:100%;max-height:48vh;margin:0 auto;touch-action:pan-y;cursor:grab}
+@media(min-width:900px){#work{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 28px;align-items:start}#work>.view{grid-row:1/span 9;top:16px;border-radius:20px}#cv{max-height:calc(100vh - 32px)}#work>.tools{margin-top:0;grid-template-columns:1fr}}
+#cv.edit{touch-action:none;cursor:crosshair}
+.chip{pointer-events:none;position:absolute;left:12px;top:12px;right:12px;background:rgba(255,255,255,.92);color:#2a1c16;border-radius:14px;padding:8px 12px;font-size:14px;width:fit-content;max-width:calc(100% - 24px)}
+.chip:empty{display:none}
+.vbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px}
+.vbar label{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.92);color:#2a1c16;border-radius:999px;padding:6px 12px 6px 9px;font:600 14px Outfit,system-ui,sans-serif;min-height:36px;white-space:nowrap;cursor:pointer}
+.vbar input{width:18px;height:18px;margin:0;accent-color:#c93d5a}
+.nav{position:absolute;bottom:10px;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.88);color:#2a1c16;font-size:22px}
+#prev{left:10px}#next{right:10px}
+.name{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:16px 0 10px}
+.name h2{font-size:32px}.name span{color:var(--soft)}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px}
+.strip button{flex:none;scroll-snap-align:start;width:120px;min-height:96px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);padding:10px 8px 8px;display:grid;gap:6px;justify-items:center;font-size:13px;font-weight:600}
+.strip button[aria-pressed=true]{border-color:var(--rose);background:var(--blush)}
+.strip svg{width:96px;height:36px}
+.hero{position:relative}
+.hero svg{display:block;width:100%;height:auto;max-height:360px;border-radius:24px}
+.h-card,.h-scan,.h-dots,.h-sten,.h-spark{opacity:0}.h-fill{opacity:.92}
+.h-float{animation:hf 4.5s ease-in-out infinite alternate}@keyframes hf{to{transform:translateY(-3px)}}
+.h-card{animation:hc 9s infinite}@keyframes hc{0%{transform:translateY(-130px);opacity:0}8%,30%{transform:none;opacity:1}38%,100%{transform:translateY(-130px);opacity:0}}
+.h-scan{animation:hs 9s infinite linear}@keyframes hs{0%,10%{transform:translateY(60px);opacity:0}12%{transform:translateY(60px);opacity:1}31%{transform:translateY(252px);opacity:1}33%,100%{transform:translateY(252px);opacity:0}}
+.h-dots{animation:hd 9s infinite}@keyframes hd{0%,13%{opacity:0}19%,33%{opacity:1}39%,100%{opacity:0}}
+.h-sten{transform-origin:160px 128px;animation:hst 9s infinite}@keyframes hst{0%,38%{opacity:0;transform:translateY(-12px)}45%,70%{opacity:1;transform:none}80%,100%{opacity:0;transform:translateY(-34px) rotate(-4deg)}}
+.h-fill{animation:hfl 9s infinite}@keyframes hfl{0%,48%{opacity:0}62%,94%{opacity:.92}100%{opacity:0}}
+.h-spark{transform-origin:160px 124px;animation:hsp 9s infinite}@keyframes hsp{0%,75%{opacity:0;transform:scale(.6)}82%{opacity:1;transform:scale(1)}92%,100%{opacity:0}}
+.h-eyes{transform-origin:160px 151px;animation:hb 9s infinite}@keyframes hb{0%,49%,52%,86%,89%,100%{transform:none}50.5%,87.5%{transform:scaleY(.12)}}
+.hcap{position:relative;height:30px;margin-top:10px;text-align:center;font-weight:700;color:var(--rose)}
+.hcap span{position:absolute;inset:0;opacity:0;animation:9s infinite}
+.hcap span:nth-child(1){animation-name:c1}.hcap span:nth-child(2){animation-name:c2}.hcap span:nth-child(3){animation-name:c3}.hcap span:nth-child(4){animation-name:c4}.hcap span:nth-child(5){animation-name:c5}
+@keyframes c1{0%,11%{opacity:1}13%,100%{opacity:0}}@keyframes c2{0%,12%{opacity:0}14%,33%{opacity:1}35%,100%{opacity:0}}@keyframes c3{0%,37%{opacity:0}39%,49%{opacity:1}51%,100%{opacity:0}}@keyframes c4{0%,50%{opacity:0}52%,71%{opacity:1}73%,100%{opacity:0}}@keyframes c5{0%,73%{opacity:0}75%,96%{opacity:1}98%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.hcap{height:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:14px}.hcap span{position:static;opacity:1}}
+.steps{padding-left:22px;margin:0 0 14px}.steps li{margin-bottom:8px}
+.tick{display:flex;gap:10px;align-items:center;min-height:44px;margin-bottom:12px;font-weight:600}
+.tick input{width:22px;height:22px;accent-color:var(--rose)}
+.calib{background:var(--blush);border-radius:20px;padding:18px 20px;margin-top:14px}
+.calib h2{font-size:22px;margin-bottom:8px}
+:root{--ok:light-dark(#1f7a45,#5fd08f)}
+.qc.good h2{color:var(--ok)}.qc.bad h2{color:var(--rose)}
+.checks{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px}
+.checks li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start}
+.checks i{font-style:normal;font-weight:700;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#fff;background:var(--ok)}
+.checks li.bad i{background:var(--rose)}.checks small{display:block;color:var(--soft);font-size:14px}
+.qc.good .checks{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:0}.qc.good .checks small{display:none}
+.qc.good{padding:14px 18px}.qc.good h2{font-size:18px}.qc.good .checks{gap:4px 10px;font-size:14px}.qc.good .checks li{grid-template-columns:18px minmax(0,1fr);gap:6px}.qc.good .checks i{width:18px;height:18px;font-size:11px;margin-top:2px}
+.cam{position:fixed;inset:0;z-index:50;background:#000}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.camg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:.8;stroke-dasharray:3 2;transition:stroke .2s}
+.cam.ok .camg{stroke:#3ddc84;stroke-width:1.4;stroke-dasharray:none}
+.camtip{position:absolute;top:max(16px,env(safe-area-inset-top));left:16px;right:16px;margin:0 auto;width:fit-content;max-width:calc(100% - 32px);text-align:center;background:rgba(0,0,0,.65);color:#fff;border-radius:999px;padding:8px 16px;font-weight:600}
+.cam.ok .camtip{background:#1f7a45}
+.camb{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:0;right:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 20px}
+.camb button{color:#fff;border-color:#fff;justify-self:start}
+.cam .shut{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.2);padding:0;justify-self:center}
+.cam .shut:disabled{opacity:.45}.cam.ok .shut{background:#3ddc84}
+.scanrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.res h2{font-size:34px;margin:2px 0 12px}.res dl{margin-bottom:14px}
+.pick2{display:flex;align-items:baseline;gap:10px;margin:0 0 6px}.pick2 b{font-size:24px;color:var(--rose)}.calib ol{padding-left:22px;margin:0 0 12px}
+@media(max-width:600px){.pick{grid-template-columns:1fr}.pick svg{max-height:200px}.name h2{font-size:26px}}
+</style>
+<section class="band stage"><div class="wrap">
+  <div class="pick" id="pick">
+    <div class="hero">
+    <svg viewBox="0 0 320 300" role="img" aria-label="A model holds a card to her forehead, her face is scanned, a stencil is placed, her brows are filled in and the stencil peels away">
+      <defs>
+        <radialGradient id="hbg" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#fbe9e3"/><stop offset="1" stop-color="#eecbc0"/></radialGradient>
+        <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2c20"/><stop offset="1" stop-color="#2b1912"/></linearGradient>
+        <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d2bf"/><stop offset="1" stop-color="#e2b49c"/></linearGradient>
+        <linearGradient id="lip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8475e"/><stop offset="1" stop-color="#a8324a"/></linearGradient>
+        <linearGradient id="cardg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b6c9a"/><stop offset="1" stop-color="#244a6e"/></linearGradient>
+        <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+        <filter id="sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-opacity=".25"/></filter>
+        <path id="bL" d="M151 136c-6-6-15-10-25-11-8-1-15 2-21 7l1 2c6-3 12-4 19-3 9 1 17 4 24 8z"/>
+        <path id="bR" d="M169 136c6-6 15-10 25-11 8-1 15 2 21 7l-1 2c-6-3-12-4-19-3-9 1-17 4-24 8z"/>
+      </defs>
+      <rect width="320" height="300" rx="26" fill="url(#hbg)"/>
+      <g class="h-float">
+        <path d="M160 34C96 34 72 88 74 150c2 62-12 104-24 150h220c-12-46-26-88-24-150 2-62-22-116-86-116z" fill="url(#hair)"/>
+        <path d="M96 300c10-30 36-40 46-58h36c10 18 36 28 46 58z" fill="url(#skin)"/>
+        <path d="M144 228h32v22c-10 6-22 6-32 0z" fill="#d9a88f"/>
+        <path d="M160 62c-38 0-56 30-56 70 0 40 14 78 32 100 10 12 18 18 24 18s14-6 24-18c18-22 32-60 32-100 0-40-18-70-56-70z" fill="url(#skin)"/>
+        <ellipse cx="124" cy="182" rx="15" ry="9" fill="#e88a8a" opacity=".45" filter="url(#soft)"/>
+        <ellipse cx="196" cy="182" rx="15" ry="9" fill="#e88a8a" opacity=".45" filter="url(#soft)"/>
+        <g opacity=".3" fill="#7a5544"><use href="#bL" transform="translate(0 2)"/><use href="#bR" transform="translate(0 2)"/></g>
+        <g class="h-fill" fill="#3f2a1e"><use href="#bL"/><use href="#bR"/></g>
+        <g class="h-eyes">
+          <path d="M114 152q14-12 30 0q-15 8-30 0z" fill="#fff"/><path d="M176 152q16-12 30 0q-15 8-30 0z" fill="#fff"/>
+          <circle cx="129" cy="151" r="6" fill="#5b3a26"/><circle cx="191" cy="151" r="6" fill="#5b3a26"/>
+          <circle cx="129" cy="151" r="2.6" fill="#1b100b"/><circle cx="191" cy="151" r="2.6" fill="#1b100b"/>
+          <circle cx="131" cy="149" r="1.4" fill="#fff"/><circle cx="193" cy="149" r="1.4" fill="#fff"/>
+        </g>
+        <g fill="none" stroke="#1f120c" stroke-width="2.4" stroke-linecap="round"><path d="M112 152q16-15 33 0"/><path d="M175 152q17-15 33 0"/><path d="M112 152l-5-3M206 152l5-3" stroke-width="1.8"/></g>
+        <g fill="none" stroke="#b98a74" stroke-width="1.2" opacity=".7"><path d="M115 145q14-10 28-1"/><path d="M177 144q14-9 28 1"/></g>
+        <path d="M155 160c0 9-2 16-5 22" fill="none" stroke="#d4a189" stroke-width="1.3" stroke-linecap="round" opacity=".8"/><path d="M150 186q4 3 7 1M163 187q3 2 7-1" fill="none" stroke="#b98068" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="160" cy="181" rx="4" ry="2.5" fill="#fff" opacity=".25"/>
+        <path d="M142 210q9-6 18-2 9-4 18 2-9 5-18 4-9 1-18-4z" fill="url(#lip)"/>
+        <path d="M142 210q18 16 36 0-9 4-18 4-9 0-18-4z" fill="#b83c54"/><path d="M152 216q8 3 16 0" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <path d="M160 52c-34 0-58 22-62 62-3 32-4 70-14 112 14-36 20-80 26-108 6-30 24-52 50-56z" fill="url(#hair)"/>
+        <path d="M160 52c34 0 58 22 62 62 3 32 4 70 14 112-14-36-20-80-26-108-6-30-24-52-50-56z" fill="url(#hair)"/>
+        <circle cx="102" cy="196" r="5" fill="none" stroke="#d8b25a" stroke-width="2"/><circle cx="218" cy="196" r="5" fill="none" stroke="#d8b25a" stroke-width="2"/>
+
+        <g class="h-scan"><rect x="70" y="0" width="180" height="26" fill="url(#hbg)" opacity="0"/><path d="M84 0h152" stroke="#ff7d93" stroke-width="2"/><rect x="84" y="-22" width="152" height="22" fill="#ff7d93" opacity=".18"/></g>
+        <g class="h-dots" fill="#7fd8ff">
+          <circle cx="160" cy="64" r="1.8"/><circle cx="128" cy="70" r="1.8"/><circle cx="192" cy="70" r="1.8"/><circle cx="108" cy="96" r="1.8"/><circle cx="212" cy="96" r="1.8"/>
+          <circle cx="106" cy="132" r="1.8"/><circle cx="126" cy="124" r="1.8"/><circle cx="150" cy="135" r="1.8"/><circle cx="170" cy="135" r="1.8"/><circle cx="194" cy="124" r="1.8"/><circle cx="214" cy="132" r="1.8"/>
+          <circle cx="114" cy="152" r="1.8"/><circle cx="144" cy="152" r="1.8"/><circle cx="176" cy="152" r="1.8"/><circle cx="206" cy="152" r="1.8"/>
+          <circle cx="160" cy="160" r="1.8"/><circle cx="150" cy="184" r="1.8"/><circle cx="170" cy="184" r="1.8"/><circle cx="142" cy="210" r="1.8"/><circle cx="178" cy="210" r="1.8"/>
+          <circle cx="110" cy="176" r="1.8"/><circle cx="210" cy="176" r="1.8"/><circle cx="126" cy="214" r="1.8"/><circle cx="194" cy="214" r="1.8"/><circle cx="142" cy="236" r="1.8"/><circle cx="178" cy="236" r="1.8"/><circle cx="160" cy="249" r="1.8"/>
+        </g>
+        <g class="h-card" filter="url(#sh)"><rect x="126" y="76" width="68" height="43" rx="4" fill="url(#cardg)"/><rect x="126" y="84" width="68" height="7" fill="#1b3653"/><rect x="133" y="98" width="11" height="8" rx="1.5" fill="#e8c46a"/></g>
+        <g class="h-sten" filter="url(#sh)">
+          <path fill-rule="evenodd" fill="#fff" fill-opacity=".78" stroke="#d3b4a9" stroke-width=".8" d="M100 112h120a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4h-51q0-9-9-9t-9 9h-51a4 4 0 0 1-4-4v-24a4 4 0 0 1 4-4zM151 136c-6-6-15-10-25-11-8-1-15 2-21 7l1 2c6-3 12-4 19-3 9 1 17 4 24 8zM169 136c6-6 15-10 25-11 8-1 15 2 21 7l-1 2c-6-3-12-4-19-3-9 1-17 4-24 8z"/>
+          <g fill="none" stroke="#c93d5a" stroke-width=".9"><use href="#bL"/><use href="#bR"/></g>
+          <rect x="96" y="112" width="8" height="32" rx="3" fill="#c93d5a" opacity=".2"/><rect x="216" y="112" width="8" height="32" rx="3" fill="#c93d5a" opacity=".2"/>
+        </g>
+        <g class="h-spark" fill="#fff"><path d="M228 116l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M96 118l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/></g>
+      </g>
+    </svg>
+    <div class="hcap" aria-hidden="true"><span>1 · Card on forehead</span><span>2 · Face scan</span><span>3 · Stick on</span><span>4 · Fill in</span><span>5 · Peel off</span></div>
+    </div>
+    <div>
+      <h2>Two quick selfies</h2>
+      <ol class="steps">
+        <li><b>Photo 1, with a card.</b> Any card the size of a bank card (85.6 × 54 mm): loyalty, gym or SmartRider is ideal. Bank card? Turn the number away from the camera. Hold it flat on your forehead just above your brows, long edge level.</li>
+        <li><b>Photo 2, without the card.</b> Same spot, same light, same pose. This is the photo you try styles on, so it’s your real face with nothing painted over.</li>
+        <li>Both times: phone at eye level and arm’s length, face the camera square-on, hair off your brows, relax your face. We check every photo before we use it.</li>
+      </ol>
+      <label class="tick"><input type="checkbox" id="hascard" checked> I have a card for photo 1</label>
+      <p class="note" id="measured" hidden style="margin:-6px 0 12px">Your face is already measured from a card photo on this device, so you only need photo 2. Tick the box to measure again.</p>
+      <div class="acts">
+        <label class="btn primary" id="uplab"><span id="uptxt">Take photo 1 (with card)</span><input id="up" type="file" accept="image/*"></label>
+        <button id="live1" hidden>Live camera with guide</button>
+      </div>
+      <p class="note" id="livenote" hidden></p>
+      <p class="muted" style="margin:10px 0 0">Tap <b>Take Photo</b> to use your camera, or pick one from your library. Your photo never leaves this device.</p>
+    </div>
+  </div>
+
+  <div id="work" hidden>
+    <div class="view">
+      <canvas id="cv" width="1200" height="947"></canvas>
+      <div class="chip" id="chip" role="status"></div>
+      <div class="vbar" id="vbar" hidden><label><input type="checkbox" id="erase"> Hide my brows</label><label><input type="checkbox" id="full" checked> Full face</label></div>
+      <button class="nav" id="prev" aria-label="Previous shape">‹</button>
+      <button class="nav" id="next" aria-label="Next shape">›</button>
+    </div>
+    <div class="calib qc" id="qc" hidden>
+      <h2 id="qch"></h2>
+      <ul class="checks" id="qcl"></ul>
+      <div class="acts" id="qca"><button class="primary" id="qretake">Retake photo</button><button id="qany">Use it anyway</button></div>
+    </div>
+    <div class="calib" id="next2" hidden>
+      <h2>Now photo 2, without the card</h2>
+      <p id="n2t" style="margin:0 0 10px"></p>
+      <ol><li>Put the card down.</li><li>Same spot and light, phone at the same height and distance.</li><li>Look straight at the camera and relax your face and brows.</li></ol>
+      <div class="acts"><label class="btn primary">Take photo 2<input id="up2" type="file" accept="image/*"></label><button id="live2" hidden>Live camera with guide</button><button id="use1">Use photo 1 instead</button></div>
+      <p class="note">Photo 2 is the one you try styles on. The card’s measurement carries across using your eye corners and irises, so nothing gets painted over.</p>
+    </div>
+    <div class="calib" id="calib" hidden>
+      <h2>Line up the card</h2>
+      <ol>
+        <li>Drag the two pink dots onto the <b>bottom corners</b> of the card, the edge nearest your brows.</li>
+        <li>Check the dashed outline sits over the whole card. Drag inside it to move both dots.</li>
+        <li>Tap Done. We measure your face from the card, then ask for photo 2 without it.</li>
+      </ol>
+      <div class="acts">
+        <button class="primary" id="cdone">Done, card lined up</button>
+        <button id="cskip">No card in my photo</button>
+      </div>
+    </div>
+    <div class="scanrow"><button class="primary" id="scanbtn">Find my best shape</button><span class="muted">Maps your face and suggests a style</span></div>
+    <div class="calib res" id="scanres" hidden>
+      <p class="muted" style="margin:0">Your face shape</p>
+      <h2 id="rshape">Oval</h2>
+      <dl id="rdl"></dl>
+      <p class="pick2"><span class="muted">Our pick</span><b id="rpick"></b></p>
+      <p id="rwhy" style="margin:0 0 10px"></p>
+      <p id="reye" style="margin:0 0 14px"></p>
+      <div class="acts"><button class="primary" id="rtry">Try it</button><button id="ralt"></button><button id="rclose">Close</button></div>
+      <p class="note">Based on the face-shape guidelines makeup artists use. They’re rules of thumb, not hard science, so try a few and trust your eye.</p>
+    </div>
+    <div class="name"><h2 id="sname">Soft arch</h2><span id="sdesc"></span></div>
+    <div class="strip" id="strip" aria-label="Brow shapes"></div>
+
+<style>
+.tools{background:var(--blush);border-radius:24px;padding:clamp(14px,3vw,24px);margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+.panel{background:var(--card);border-radius:20px;padding:20px}
+.panel h2{font-size:20px;margin-bottom:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.seg button{padding:8px 14px;border-color:var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw button{width:44px;height:44px;padding:0;border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--line)}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--rose)}
+.sw .drop{display:grid;place-items:center;background:var(--card);color:var(--ink)}.sw .drop svg{width:22px;height:22px}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin-bottom:12px;font-size:15px}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--rose);height:28px}
+.rng output{color:var(--soft);white-space:nowrap}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;margin:0}
+dt{color:var(--soft)}dd{margin:0;font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.big{font-size:40px;font-weight:700;line-height:1;margin:0 0 4px}
+.note{font-size:14px;color:var(--soft);margin:12px 0 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.packs{display:grid;gap:8px}
+.packs button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;text-align:left;border-radius:16px;border-color:var(--line);padding:12px 16px}
+.packs b{font-size:16px}.packs span{grid-column:1;font-weight:400;font-size:14px;color:var(--soft)}.packs em{grid-row:1/span 2;grid-column:2;align-self:center;font-style:normal;font-size:22px}
+.packs button[aria-checked=true]{border-color:var(--rose);background:var(--blush);box-shadow:inset 0 0 0 1px var(--rose)}
+#odl{grid-template-columns:auto minmax(0,1fr)}#odl dt{white-space:nowrap}#odl dd{white-space:normal}
+.qrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;font-weight:600}
+.step{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;flex:none}
+.step button{border:0;min-height:40px;width:40px;padding:0;font-size:20px;border-radius:999px}
+.step output{min-width:26px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.addon{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.addon b{font-size:16px}.addon span{color:var(--soft);font-size:14px}.addon .step{grid-row:1/span 2;grid-column:2}
+.addon.on b{color:var(--rose)}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);margin-top:6px;padding-top:12px}.total b{font-size:28px}
+.why{background:var(--blush);border-radius:16px;padding:14px 16px;margin:0 0 16px}
+.why h3{margin:0 0 8px;font-size:18px}.why ul{margin:0;padding-left:18px}.why li{margin-bottom:6px;font-size:15px}
+.osum,.maker{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+</style>
+<div class="tools grid" id="tools">
+  <div class="panel">
+    <h2>View</h2>
+    <div class="seg" id="views">
+      <button data-v="look" aria-pressed="true">Made-up look</button>
+      <button data-v="stencil" aria-pressed="false">Stencil + ruler</button>
+      <button data-v="points" aria-pressed="false">Adjust points</button>
+    </div>
+    <p class="muted" id="vhint">Swipe the photo or tap a shape to flick through.</p>
+    <h2 style="margin-top:18px">Brow colour</h2>
+    <div class="sw" id="sw"></div>
+    <p class="note" id="shade"></p>
+  </div>
+
+  <div class="panel">
+    <h2>Fine-tune the fit</h2>
+    <div id="rngs"></div>
+    <button id="reset">Reset tweaks</button>
+  </div>
+
+  <div class="panel">
+    <h2>Your measurements</h2>
+    <p class="big" id="mlen">–</p><p class="muted" style="margin:0 0 14px">stencil length, head to tail</p>
+    <dl>
+      <dt>Height at the arch</dt><dd id="mh">–</dd>
+      <dt>Gap between brows</dt><dd id="mgap">–</dd>
+      <dt>Scale from</dt><dd id="msrc">–</dd>
+    </dl>
+    <div class="seg" id="scales" style="margin:16px 0 0">
+      <button data-s="auto" aria-pressed="true">Automatic</button>
+      <button data-s="card" aria-pressed="false">Bank card</button>
+    </div>
+    <p class="note" id="snote"></p>
+    <div class="row"><button id="newp">Use another photo</button><button class="primary" id="toshop">Shop my stencils</button></div>
+  </div>
+
+</div>
+  </div>
+</div></section>
+
+<style>
+.shop{background:var(--blush);padding-bottom:0}
+.shop h2{font-size:clamp(28px,5vw,40px)}
+.shop .lead{color:var(--soft);margin:8px 0 18px;max-width:62ch}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:0 0 28px;padding:0;list-style:none}
+.feat li{background:var(--card);border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.4;color:var(--soft)}
+.feat b{display:block;font-size:15px;margin-bottom:3px;color:var(--ink);line-height:1.2}
+.shop h3{font-size:22px;margin:26px 0 4px}.shop h3+p{margin:0 0 12px;color:var(--soft);font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:12px}
+.pc{background:var(--card);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;border:1.5px solid transparent}
+.pc.on{border-color:var(--rose)}
+.pimg{display:block;width:100%;padding:0;border:0;border-radius:0;min-height:0;background:linear-gradient(160deg,#fbeee9,#f3dcd4);position:relative}
+.pimg svg{display:block;width:100%;height:auto}
+.badge{position:absolute;left:8px;top:8px;background:var(--rose);color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px}
+.pb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.pb h4{margin:0;font-size:16px;line-height:1.2}.pb h4 a{color:var(--ink);text-decoration:none}
+.pb p{margin:0;font-size:13.5px;color:var(--soft);line-height:1.4}
+.pb .more{font-size:14px;font-weight:600;color:var(--rose)}
+.pf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px;flex-wrap:wrap}
+.pr{font-weight:700;font-size:18px;white-space:nowrap}.pr s{font-weight:400;font-size:14px;color:var(--soft);margin-left:4px}
+.add{min-height:40px;padding:6px 16px;font-size:15px}
+.add.joined{background:var(--ink);color:var(--bg)}
+.cartbar{position:sticky;bottom:0;z-index:6;margin:28px calc(-1*max(5vw,16px)) 0;padding:12px max(5vw,16px);background:var(--card);box-shadow:0 -6px 20px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cartbar b{font-size:24px}.cartbar span{display:block;font-size:13px;color:var(--soft)}
+.osum{background:var(--card);border-radius:18px;padding:18px 20px;margin-top:16px}
+.osum h3{margin:0 0 10px}
+dialog.pd{border:0;border-radius:22px;padding:0;max-width:min(520px,94vw);width:100%;background:var(--card);color:var(--ink)}
+dialog.pd::backdrop{background:rgba(20,12,10,.55)}
+.pd .pimg{cursor:default}.pd .pimg svg{max-height:220px;width:auto;margin:0 auto}.pd .in{padding:18px 20px 20px}
+.pd h3{margin:0 0 4px;font-size:26px}.pd .tag2{color:var(--soft);margin:0 0 12px}
+.pd h5{font-size:15px;margin:14px 0 6px}.pd ul{margin:0;padding-left:18px}.pd li{margin-bottom:5px;font-size:15px}
+.pd .x{position:absolute;right:10px;top:10px;width:44px;height:44px;padding:0;border:0;background:rgba(255,255,255,.9);color:#2a1c16;font-size:22px}
+</style>
+<section class="band shop" id="shop" hidden><div class="wrap">
+  <h2>Your stencils, made to measure</h2>
+  <p class="lead" id="slead">Every pair is cut to the shape and size you designed above.</p>
+  <ul class="feat">
+    <li><b>One piece for both brows</b>Joined across the bridge of your nose, so neither side can slide and they always sit level.</li>
+    <li><b>Medical-grade skin adhesive</b>The type used in skin-safe tapes. Grips while you fill in, peels off clean.</li>
+    <li><b>Grips skin, not hairs</b>A wide border sits on smooth skin, so it holds without tugging brow hairs.</li>
+    <li><b>Cut to your face</b>No overhang to trim, no gaps to fiddle with.</li>
+    <li><b>See-through film</b>Line it up with your natural brows before you press down.</li>
+    <li><b>Peel tabs and nose notch</b>Lands dead centre, lifts off easily.</li>
+  </ul>
+
+  <h3>Kits</h3><p>Everything you need in one box, for less than buying separately.</p>
+  <div class="cards" id="c-kits"></div>
+  <h3>Stencils</h3><p>Single-use, so every pair grips like new.</p>
+  <div class="cards" id="c-sten"></div>
+  <h3>Finish the look</h3><p id="shadenote">Shades are matched to the colour you chose above.</p>
+  <div class="cards" id="c-extra"></div>
+
+  <div class="osum" id="osum" hidden>
+    <h3>Your order</h3>
+    <dl id="odl"></dl>
+    <p class="note">Checkout isn’t connected in this prototype. In the live app, payment happens here and your cut file goes straight to production.</p>
+  </div>
+  <div class="maker" id="maker" hidden style="margin-top:16px">
+    <h3 style="margin:0 0 6px">Maker tools</h3>
+    <p class="note" style="margin:0">Only shown at #maker. An A4 SVG cut sheet at true size for the Cricut or sticker printer.</p>
+    <div class="row"><button id="dl">Download cut file</button><button id="cp">Copy SVG</button></div>
+    <p class="note" id="dlmsg">Print at 100%. The 50 mm bar on the sheet should measure exactly 50 mm.</p>
+  </div>
+  <p class="note" style="margin:14px 0 0">Sample prices for testing.</p>
+  <div class="cartbar"><div><b id="otot">$0</b><span id="orep">Your cart is empty</span></div><button class="primary" id="order">Order now</button></div>
+</div></section>
+<dialog class="pd" id="pd"><div id="pdin"></div></dialog>
+
+<footer class="band"><div class="wrap muted">Prototype for testing the idea. Sizes come from the photo, so check the first stencils against your face before ordering in bulk. The face finder runs in your browser; nothing is uploaded.</div></footer>
+
+<div class="cam" id="cam" hidden role="dialog" aria-label="Camera">
+  <video id="camv" playsinline muted></video>
+  <svg class="camg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><ellipse cx="50" cy="48" rx="27" ry="36"/></svg>
+  <p class="camtip" id="camtip" role="status">Starting the camera…</p>
+  <div class="camb"><button id="camx">Cancel</button><button class="shut" id="camshot" disabled aria-label="Take photo"></button><span></span></div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const SHAPES=[
+ {n:'Soft arch',d:'gentle lift, suits most faces',lift:3.5,head:7.5,arch:5.8,tail:1,sharp:.35,shift:0,drop:1,flare:0},
+ {n:'High arch',d:'lifted and dramatic',lift:6,head:7,arch:5.2,tail:.9,sharp:.65,shift:.02,drop:1.5,flare:0},
+ {n:'Straight',d:'low, flat and youthful',lift:1.2,head:7.5,arch:6.8,tail:1.4,sharp:0,shift:.08,drop:.6,flare:0},
+ {n:'Rounded',d:'soft curve, no peak',lift:4.3,head:7,arch:6,tail:1.1,sharp:0,shift:-.06,drop:.2,flare:0},
+ {n:'Angled',d:'defined peak, crisp tail',lift:5,head:7.2,arch:5.6,tail:.8,sharp:1,shift:0,drop:1.8,flare:0},
+ {n:'Bold and full',d:'thick, brushed-up look',lift:3.6,head:10,arch:8,tail:1.8,sharp:.3,shift:0,drop:1,flare:0},
+ {n:'Fine',d:'slim and polished',lift:3.8,head:4.6,arch:3.6,tail:.7,sharp:.5,shift:0,drop:1.2,flare:0},
+ {n:'Feathered',d:'fluffy head, tapered tail',lift:3,head:8.5,arch:6.4,tail:1,sharp:.2,shift:.04,drop:.8,flare:1.6}];
+const PRESETS=[['Taupe',[138,116,98]],['Soft brown',[107,74,54]],['Mid brown',[78,52,36]],['Dark brown',[51,34,26]],['Soft black',[31,26,24]]];
+const RNG=[['thick','Thickness',.6,1.5,.05,1,v=>Math.round(v*100)+'%'],['lift','Arch height',-3,3,.25,0,v=>(v>0?'+':'')+v+' mm'],['len','Tail length',-8,8,.5,0,v=>(v>0?'+':'')+v+' mm'],['height','Raise or lower',-4,4,.25,0,v=>(v>0?'+':'')+v+' mm'],['gap','Start point',-7,7,.25,0,v=>(v>0?'wider +':v<0?'closer ':'')+Math.abs(v)+' mm']];
+const IRIS_MM=11.7,CARD_MM=85.6,EYE_MM=30;
+let myIris=null;try{const v=+localStorage.getItem('browfit-iris');if(v>9&&v<14.5)myIris=v}catch(e){}
+function showMeasured(){const m=typeof ruler!=='undefined'&&!!ruler;$('measured').hidden=!m;$('hascard').checked=!m;upText()}
+function upText(){$('uptxt').textContent=$('hascard').checked?'Take photo 1 (with card)':(typeof ruler!=='undefined'&&ruler)?'Take photo 2 (no card)':'Take your selfie'}
+const S={cols:PRESETS.slice(),picking:false,skin:null,img:null,W:0,H:0,pts:null,iris:0,det:null,shape:0,col:2,view:'look',scale:'auto',card:null,calib:false,adj:{},crop:null,k:1,drag:null};
+const cv=$('cv'),cx=cv.getContext('2d');
+const chip=t=>{$('chip').textContent=t};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mix=(a,b,t)=>a+(b-a)*t;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const abs=p=>new URL(p,location.href).href;
+RNG.forEach(r=>S.adj[r[0]]=r[5]);
+
+/* ---------- shape maths (all in mm) ---------- */
+function profile(sh,ua,adj){
+  const lift=sh.lift+adj.lift,t=adj.thick;
+  const bot=u=>u<=ua?lift*mix(Math.sin(u/ua*Math.PI/2),u/ua,sh.sharp):lift+(sh.drop-lift)*mix(1-Math.cos((u-ua)/(1-ua)*Math.PI/2),(u-ua)/(1-ua),sh.sharp);
+  const th=u=>{let v=u<=ua?mix(sh.head,sh.arch,(1-Math.cos(u/ua*Math.PI))/2)+(sh.flare*(1-u/ua)**2):mix(sh.arch,sh.tail,((u-ua)/(1-ua))**1.1);return v*t};
+  return {bot,th};
+}
+// outline in mm: x from 0 (head) to L (tail), y up
+function outlineMM(sh,ua,L,adj,N=48){
+  const {bot,th}=profile(sh,ua,adj),lo=[],hi=[];
+  for(let i=0;i<=N;i++){const u=i/N;lo.push([u*L,bot(u)]);hi.push([u*L,bot(u)+th(u)])}
+  return {lo,hi,cap:[-1.6,bot(0)+th(0)/2]};
+}
+const PIECE={side:4,top:5,bot:7,tab:7};
+function piecePath(half,L,top,tx,ty){
+  const k=PIECE,xR=half+L+k.side+k.tab,yT=-(top+k.top),yB=k.bot,r=4,nw=Math.max(7,Math.min(half*1.5,14)),nd=k.bot+1.5,f=v=>v.toFixed(2);
+  const P=(x,y)=>f(tx(x))+' '+f(ty(y));
+  return `M${P(-xR+r,yT)} L${P(xR-r,yT)} Q${P(xR,yT)} ${P(xR,yT+r)} L${P(xR,yB-r)} Q${P(xR,yB)} ${P(xR-r,yB)} L${P(nw/2,yB)} Q${P(nw/2,yB-nd)} ${P(0,yB-nd)} Q${P(-nw/2,yB-nd)} ${P(-nw/2,yB)} L${P(-xR+r,yB)} Q${P(-xR,yB)} ${P(-xR,yB-r)} L${P(-xR,yT+r)} Q${P(-xR,yT)} ${P(-xR+r,yT)} Z`;
+}
+function pathFrom(o,fx,fy){
+  let d='M'+o.lo.map(p=>fx(p[0]).toFixed(2)+' '+fy(p[1]).toFixed(2)).join(' L');
+  d+=' L'+o.hi.slice().reverse().map(p=>fx(p[0]).toFixed(2)+' '+fy(p[1]).toFixed(2)).join(' L');
+  const h=o.hi[0],l=o.lo[0];
+  return d+` Q${fx(o.cap[0]).toFixed(2)} ${fy(o.cap[1]).toFixed(2)} ${fx(l[0]).toFixed(2)} ${fy(l[1]).toFixed(2)} Z`;
+}
+
+/* ---------- face geometry ---------- */
+function frame(){
+  const P=S.pts,th=Math.atan2(P.B.oc.y-P.A.oc.y,P.B.oc.x-P.A.oc.x);
+  const M={x:(P.A.ic.x+P.B.ic.x)/2,y:(P.A.ic.y+P.B.ic.y)/2},c=Math.cos(th),s=Math.sin(th);
+  return {th,M,to:p=>({x:(p.x-M.x)*c+(p.y-M.y)*s,y:-(p.x-M.x)*s+(p.y-M.y)*c})};
+}
+function mmPerPx(){
+  if(S.scale==='card'&&S.card)return CARD_MM/dist(S.card.a,S.card.b);
+  if(S.scale==='ruler'&&S.rmpp)return S.rmpp;
+  return autoMpp();
+}
+function autoMpp(){
+  if(S.iris)return (myIris||IRIS_MM)/S.iris;
+  return EYE_MM/((dist(S.pts.A.ic,S.pts.A.oc)+dist(S.pts.B.ic,S.pts.B.oc))/2);
+}
+function brows(){
+  const F=frame(),mpp=mmPerPx(),px=mm=>mm/mpp,sh=SHAPES[S.shape],a=S.adj,out={};
+  for(const side of ['A','B']){
+    const P=S.pts[side],d=side==='A'?-1:1,nw=F.to(P.nw),oc=F.to(P.oc),ir=F.to(P.ir),bb=F.to(P.bb);
+    const yb=bb.y-px(a.height);
+    const lineX=p=>nw.x+(p.x-nw.x)*(yb-nw.y)/((p.y-nw.y)||-1);
+    const headX=bb.x+d*px(a.gap-2.5),tailX=F.to(P.bt).x+d*px(a.len);
+    const irR=S.iris?S.iris/2:px(IRIS_MM/2);
+    const archX=lineX({x:ir.x+d*irR,y:ir.y});
+    const ua=clamp((archX-headX)/(tailX-headX)+sh.shift,.42,.82);
+    const L=Math.abs(tailX-headX)*mpp;
+    const o=outlineMM(sh,ua,L,a);
+    const fx=x=>headX+d*px(x),fy=y=>yb-px(y);
+    let top=0,bot=1e9;o.hi.forEach(p=>top=Math.max(top,p[1]));o.lo.forEach(p=>bot=Math.min(bot,p[1]));
+    out[side]={d,o,ua,L,H:top-bot,headX,tailX,yb,fx,fy,path:new Path2D(pathFrom(o,fx,fy))};
+  }
+  out.gap=Math.abs(out.A.headX-out.B.headX)*mpp;out.F=F;out.mpp=mpp;out.px=px;
+  return out;
+}
+
+/* ---------- drawing ---------- */
+function setCrop(){
+  const P=S.pts,D=dist(P.A.oc,P.B.oc),M={x:(P.A.ic.x+P.B.ic.x)/2,y:(P.A.ic.y+P.B.ic.y)/2};
+  const full=!S.scan&&!S.calib&&S.view==='look'&&$('full').checked;
+  if(full&&S.lm){const xs=OVAL.map(i=>S.lm[i].x),ys=OVAL.map(i=>S.lm[i].y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),m=(x1-x0)*.12;
+    let w=x1-x0+2*m,h=y1-y0+m*2.2+(x1-x0)*.16;if(h>w*1.5)w=h/1.5;S.crop={x:(x0+x1)/2-w/2,y:y0-m*1.2,w,h};cv.width=1200;cv.height=Math.round(1200*h/w);S.k=1200/w;return}
+  const w=full?D*2.3:D*1.9,h=full?D*3.2:S.scan?D*2.6:S.calib?D*2.1:D*1.5;S.crop={x:M.x-w/2,y:M.y-(full?D*1.55:S.scan?D*1.2:S.calib?D*1.55:D*.95),w,h};
+  cv.width=1200;cv.height=Math.round(1200*h/w);S.k=1200/w;
+}
+let raf=0;const render=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)};
+function screenPx(){const r=cv.getBoundingClientRect();return (cv.width/(r.width||cv.width))/S.k}
+function draw(){
+  if(!S.img)return;
+  const C=S.crop,B=brows(),F=B.F,px=B.px,T=S.cols[S.col][1],Sk=S.skin||[205,165,140],mul=T.every((t,i)=>t<=Sk[i]),Cc=mul?T.map((t,i)=>Math.round(255*t/Math.max(1,Sk[i]))):T,rgba=a=>`rgba(${Cc.join(',')},${a})`;
+  cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#111';cx.fillRect(0,0,cv.width,cv.height);
+  cx.setTransform(S.k,0,0,S.k,-C.x*S.k,-C.y*S.k);
+  $('vbar').hidden=!!(S.calib||S.scan||S.view!=='look');
+  cx.drawImage($('erase').checked&&S.lm&&!S.calib&&!S.scan?noBrows():S.img,0,0);
+  if(S.scan){drawScan();return}
+  cx.save();cx.translate(F.M.x,F.M.y);cx.rotate(F.th);
+  for(const side of S.calib?[]:['A','B']){
+    const b=B[side];
+    if(S.view==='look'){
+      const g=cx.createLinearGradient(b.headX,0,b.tailX,0);
+      g.addColorStop(0,rgba(.42));g.addColorStop(.3,rgba(.72));g.addColorStop(1,rgba(.82));
+      cx.save();cx.globalCompositeOperation=mul?'multiply':'source-over';cx.filter=`blur(${Math.max(1,px(.3)*S.k).toFixed(1)}px)`;cx.fillStyle=g;cx.fill(b.path);cx.restore();
+    }else if(S.view==='stencil'){
+      if(side==='A'){
+        const cxm=(B.A.headX+B.B.headX)/2,half=Math.abs(B.B.headX-B.A.headX)/2*B.mpp,Lm=Math.max(B.A.L,B.B.L),yb=(B.A.yb+B.B.yb)/2;
+        const top=Math.max(...['A','B'].map(k=>B[k].o.hi.reduce((t,p)=>Math.max(t,p[1]),0)));
+        const tx=v=>cxm+px(v),ty=v=>yb+px(v),piece=new Path2D(piecePath(half,Lm,top,tx,ty)),r=new Path2D();
+        r.addPath(piece);r.addPath(B.A.path);r.addPath(B.B.path);
+        cx.fillStyle='rgba(255,255,255,.6)';cx.fill(r,'evenodd');cx.lineWidth=px(.25);cx.strokeStyle='rgba(42,28,22,.5)';cx.stroke(piece);
+        const xt=half+Lm+PIECE.side,xe=xt+PIECE.tab,yT=-(top+PIECE.top);
+        cx.fillStyle='rgba(201,61,90,.16)';for(const sg of [-1,1]){cx.beginPath();cx.rect(tx(Math.min(sg*xt,sg*xe)),ty(yT),px(PIECE.tab),px(PIECE.bot-yT));cx.fill()}
+        cx.fillStyle='#c93d5a';cx.font=`700 ${px(2.2)}px Outfit,sans-serif`;cx.textAlign='center';
+        for(const sg of [-1,1]){cx.save();cx.translate(tx(sg*(xt+PIECE.tab/2)),ty((yT+PIECE.bot)/2));cx.rotate(-Math.PI/2*sg);cx.fillText('PEEL',0,px(.8));cx.restore()}
+      }
+      cx.lineWidth=px(.35);cx.strokeStyle='#c93d5a';cx.stroke(b.path);
+      cx.strokeStyle='#2a1c16';cx.fillStyle='#2a1c16';cx.lineWidth=px(.15);
+      const ry=b.yb+px(6);cx.font=`600 ${px(2.4)}px Outfit,sans-serif`;cx.textAlign='center';
+      for(let mm=0;mm<=Math.floor(b.L);mm++){const x=b.fx(mm),h=mm%10?(mm%5?.8:1.4):2;cx.beginPath();cx.moveTo(x,ry);cx.lineTo(x,ry-px(h));cx.stroke();if(mm%10===0&&mm){cx.font=`600 ${px(1.8)}px Outfit,sans-serif`;cx.fillText(mm,x,ry-px(2.3))}}
+    }else{
+      cx.setLineDash([px(1),px(.8)]);cx.lineWidth=px(.3);cx.strokeStyle='#ff7d93';cx.stroke(b.path);cx.setLineDash([]);
+    }
+  }
+  cx.restore();
+  const r=8*screenPx();
+  if(S.view==='points'&&!S.calib){
+    const C2={oc:'#fff',ic:'#fff',ir:'#ff7d93',nw:'#8fd3ff',bb:'#c58b5d',bt:'#c58b5d'};
+    for(const side of ['A','B'])for(const k in C2){const p=S.pts[side][k];dot(p,r,C2[k])}
+  }
+  if(S.card&&S.scale==='card'&&(S.calib||S.view==='points')){
+    const q=cardQuad(),sp=screenPx();
+    cx.beginPath();q.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y));cx.closePath();
+    cx.fillStyle='rgba(255,125,147,.12)';cx.fill();cx.setLineDash([8*sp,6*sp]);cx.lineWidth=2.5*sp;cx.strokeStyle='#ff7d93';cx.stroke();cx.setLineDash([]);
+    cx.lineWidth=4*sp;cx.beginPath();cx.moveTo(S.card.a.x,S.card.a.y);cx.lineTo(S.card.b.x,S.card.b.y);cx.stroke();
+    dot(S.card.a,r*1.2,'#ff7d93');dot(S.card.b,r*1.2,'#ff7d93');
+  }
+  const f=v=>v.toFixed(1)+' mm';
+  $('mlen').textContent=f((B.A.L+B.B.L)/2);$('mh').textContent=f((B.A.H+B.B.H)/2);$('mgap').textContent=f(B.gap);
+  $('msrc').textContent=S.scale==='ruler'?'Card in photo 1':S.scale==='card'?'Card in photo':S.iris&&myIris?'Your eyes (card-measured)':S.iris?'Iris size':'Eye width (rough)';
+  $('snote').textContent=S.scale==='ruler'?'Sized from the card in photo 1, carried across to this photo using your eye corners and irises. Accurate to about ±3% when both photos are square-on.':S.scale==='card'?'Sized from the card in your photo. Accurate to about ±2–3% if the card was flat and level. Tap Bank card again to re-line it up.':S.iris&&myIris?`Sized from your own eye size (${myIris.toFixed(1)} mm), measured earlier from a card photo. Close to card accuracy as long as you face the camera straight on.`:S.iris?'Uses the coloured part of your eye, which is about 11.7 mm across for most adults. Expect ±5–10%. Hold a bank card to your forehead in the photo for more accuracy.':'Estimated from eye width. Use the bank card option for real accuracy.';
+}
+const OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109,10];
+const MEAS=[[10,152,'Length'],[54,284,'Forehead'],[234,454,'Cheekbones'],[172,397,'Jaw']];
+function drawScan(){
+  const C=S.crop,t=S.scan.t,sp=screenPx(),L=S.lm,ys=S.scan.order;
+  cx.fillStyle='rgba(18,10,8,.42)';cx.fillRect(C.x,C.y,C.w,C.h);
+  const n=Math.floor(clamp(t/1.3,0,1)*ys.length);
+  cx.fillStyle='#9ee7ff';for(let i=0;i<n;i++){const q=L[ys[i]];cx.fillRect(q.x-1.3*sp,q.y-1.3*sp,2.6*sp,2.6*sp)}
+  if(t<1.3&&n){const y=L[ys[n-1]].y;const g=cx.createLinearGradient(0,y-30*sp,0,y);g.addColorStop(0,'rgba(158,231,255,0)');g.addColorStop(1,'rgba(158,231,255,.45)');cx.fillStyle=g;cx.fillRect(C.x,y-30*sp,C.w,30*sp)}
+  const p=clamp((t-1.3)/.6,0,1);
+  if(p>0){cx.strokeStyle='#ff7d93';cx.lineWidth=2.5*sp;cx.beginPath();const k=Math.max(2,Math.round(p*OVAL.length));OVAL.slice(0,k).forEach((i,j)=>j?cx.lineTo(L[i].x,L[i].y):cx.moveTo(L[i].x,L[i].y));cx.stroke()}
+  MEAS.forEach((m,j)=>{const q=clamp((t-1.9-j*.18)/.25,0,1);if(!q)return;const a=L[m[0]],b=L[m[1]],e={x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q};
+    cx.strokeStyle='#fff';cx.lineWidth=2*sp;cx.setLineDash([6*sp,4*sp]);cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(e.x,e.y);cx.stroke();cx.setLineDash([]);
+    dot(a,4*sp,'#fff');if(q===1){dot(b,4*sp,'#fff');
+      const lx=j?(a.x+b.x)/2:a.x+8*sp,ly=j?(a.y+b.y)/2-8*sp:(a.y+b.y)/2;cx.font=`600 ${13*sp}px Outfit,sans-serif`;cx.textAlign=j?'center':'left';
+      const tw=cx.measureText(m[2]).width;cx.fillStyle='rgba(18,10,8,.75)';cx.fillRect(lx-(j?tw/2:0)-5*sp,ly-14*sp,tw+10*sp,19*sp);cx.fillStyle='#fff';cx.fillText(m[2],lx,ly)}});
+}
+const RECS={
+ Oval:[0,7,'Your length and widths are nicely balanced, so the brow doesn’t need to correct anything. A soft arch follows your natural bone line and keeps that balance.'],
+ Round:[1,4,'Your face is close to as wide as it is long, with a soft jaw. A higher arch draws the eye upward and adds length, so the face reads less round.'],
+ Square:[3,0,'Your jaw is nearly as wide as your cheekbones, which gives a strong, angular frame. A rounded brow adds a soft curve that balances the angles.'],
+ Heart:[3,0,'Your forehead is wider than your jaw. A low, gently rounded brow softens the top of the face instead of adding more width there.'],
+ Long:[2,0,'Your face is longer than it is wide. A flatter, straighter brow makes a horizontal line that visually shortens and widens the face.'],
+ Diamond:[0,3,'Your cheekbones are the widest point, with a narrower forehead and jaw. A soft, curved arch softens the cheekbones and makes the forehead look a touch wider.']};
+function analyse(){
+  const L=S.lm,d=(a,b)=>dist(L[a],L[b]),Wc=d(234,454),len=d(10,152)/Wc,fh=d(54,284)/Wc,jaw=d(172,397)/Wc;
+  let shape='Oval';
+  if(len>=1.42)shape='Long';else if(fh>=.9&&jaw<.76)shape='Heart';else if(fh<.82&&jaw<.76)shape='Diamond';else if(jaw>=.82&&len<1.36)shape='Square';else if(len<=1.2)shape='Round';
+  const eyeW=(d(33,133)+d(263,362))/2,gr=d(133,362)/eyeW;
+  const eye=gr>1.5?[-1.5,'Your eyes are set a little wider apart than average, so we start the brows 1.5 mm closer in to frame them.']:gr<1.15?[1.5,'Your eyes are set a little close together, so we start the brows 1.5 mm further apart to open up the eye area.']:[0,'Your eye spacing is in the average range, so the standard start point suits you.'];
+  return {shape,len,fh,jaw,gr,eye,rec:RECS[shape]};
+}
+function startScan(){
+  if(!S.lm){chip('The face map needs automatic face detection. Try a clearer, front-on photo.');setTimeout(()=>chip(''),3500);return}
+  if(S.calib)return;
+  S.scan={t0:performance.now(),t:0,order:S.lm.map((q,i)=>i).sort((a,b)=>S.lm[a].y-S.lm[b].y),res:analyse()};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)S.scan.t0-=3000;
+  $('scanres').hidden=true;$('prev').hidden=$('next').hidden=true;setCrop();$('work').scrollIntoView({behavior:'smooth'});
+  const tick=()=>{if(!S.scan)return;S.scan.t=(performance.now()-S.scan.t0)/1000;draw();if(S.scan.t<2.9)requestAnimationFrame(tick);else showRes()};tick();
+}
+function showRes(){
+  const r=S.scan.res,pc=v=>Math.round(v*100)+'%';
+  $('rshape').textContent=r.shape;
+  $('rdl').innerHTML=[['Face length',r.len.toFixed(2)+' × cheek width'],['Forehead',pc(r.fh)+' of cheek width'],['Jaw',pc(r.jaw)+' of cheek width'],['Eye spacing',r.gr.toFixed(2)+' × eye width']].map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('');
+  $('rpick').textContent=SHAPES[r.rec[0]].n;$('rwhy').textContent=r.rec[2];$('reye').textContent=r.eye[1];
+  $('ralt').textContent='Or try '+SHAPES[r.rec[1]].n;$('scanres').hidden=false;
+}
+function endScan(shape,gap){
+  S.scan=null;$('scanres').hidden=true;$('prev').hidden=$('next').hidden=false;setCrop();
+  if(gap!=null){S.adj.gap=gap;$('r-gap').value=gap;$('o-gap').textContent=RNG[4][6](gap)}
+  if(shape!=null)pickShape(shape);setView('look');
+}
+$('scanbtn').onclick=startScan;
+$('rtry').onclick=()=>{const r=S.scan.res;endScan(r.rec[0],r.eye[0])};
+$('ralt').onclick=()=>{const r=S.scan.res;endScan(r.rec[1],r.eye[0])};
+$('rclose').onclick=()=>endScan(null,null);
+function cardQuad(){const a=S.card.a,b=S.card.b,f=54/CARD_MM,ux=(b.y-a.y)*f,uy=-(b.x-a.x)*f;return [a,b,{x:b.x+ux,y:b.y+uy},{x:a.x+ux,y:a.y+uy}]}
+function inQuad(p,q){let s=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],c=(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);if(c)s+=Math.sign(c)}return Math.abs(s)===4}
+function dot(p,r,c){cx.beginPath();cx.arc(p.x,p.y,r,0,7);cx.fillStyle=c;cx.fill();cx.lineWidth=r*.35;cx.strokeStyle='#2a1c16';cx.stroke()}
+
+/* ---------- photo + face finder ---------- */
+async function finder(){
+  if(S.det)return S.det;
+  chip('Loading the face finder…');
+  const vision=await import(abs('vision_bundle.js'));
+  const b64=await (await fetch(abs('face_landmarker.txt'))).text(),bin=atob(b64.trim()),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
+  S.det=await vision.FaceLandmarker.createFromOptions({wasmLoaderPath:abs('wasm/vision_wasm_internal.js'),wasmBinaryPath:abs('wasm/vision_wasm_internal.wasm')},{baseOptions:{modelAssetBuffer:buf,delegate:'CPU'},runningMode:'IMAGE',numFaces:1,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true});
+  return S.det;
+}
+function defaults(){
+  const W=S.W,H=S.H,c=W/2,D=Math.min(W*.5,H*.4),y=H*.45,side=s=>({oc:{x:c+s*.5*D,y},ic:{x:c+s*.17*D,y},ir:{x:c+s*.33*D,y},nw:{x:c+s*.13*D,y:y+.42*D},bb:{x:c+s*.16*D,y:y-.17*D},bt:{x:c+s*.62*D,y:y-.2*D}});
+  return {A:side(-1),B:side(1)};
+}
+function fromLandmarks(lm){
+  const P=i=>({x:lm[i].x*S.W,y:lm[i].y*S.H}),avg=(...a)=>({x:a.reduce((t,p)=>t+p.x,0)/a.length,y:a.reduce((t,p)=>t+p.y,0)/a.length});
+  const r={oc:P(33),ic:P(133),nw:P(64),bb:P(55),bt:P(46)},l={oc:P(263),ic:P(362),nw:P(294),bb:P(285),bt:P(276)};
+  const i1=P(468),i2=P(473),eye=e=>avg(e.oc,e.ic);
+  const near=e=>dist(i1,eye(e))<dist(i2,eye(e))?i1:i2;r.ir=near(r);l.ir=near(l);
+  S.iris=(dist(P(469),P(471))+dist(P(474),P(476)))/2;S.lm=lm.map((q,i)=>P(i));
+  return r.oc.x<l.oc.x?{A:r,B:l}:{A:l,B:r};
+}
+let ID=null;
+const lum=c=>.299*c[0]+.587*c[1]+.114*c[2];
+function med(a){const m=k=>a.map(x=>x[k]).sort((p,q)=>p-q)[a.length>>1];return [m(0),m(1),m(2)]}
+function grab(list){if(!ID)ID=S.img.getContext('2d').getImageData(0,0,S.W,S.H);const d=ID.data,o=[];
+  for(const p of list){const x=Math.round(p.x),y=Math.round(p.y);if(x<0||y<0||x>=S.W||y>=S.H)continue;const i=(y*S.W+x)*4;o.push([d[i],d[i+1],d[i+2]])}return o}
+function darkest(a,f){a=a.slice().sort((p,q)=>lum(p)-lum(q));return med(a.slice(0,Math.max(1,Math.round(a.length*f))))}
+function sampleFace(){
+  const F=frame(),D=dist(S.pts.A.oc,S.pts.B.oc),c=Math.cos(F.th),s=Math.sin(F.th),back=q=>({x:F.M.x+q.x*c-q.y*s,y:F.M.y+q.x*s+q.y*c});
+  const step=Math.max(1,D/160),skin=[],brow=[];
+  for(let x=-.03*D;x<=.03*D;x+=step)for(let y=.04*D;y<=.1*D;y+=step)skin.push(back({x,y}));
+  for(const k of ['A','B']){const bb=F.to(S.pts[k].bb),bt=F.to(S.pts[k].bt),x0=Math.min(bb.x,bt.x),x1=Math.max(bb.x,bt.x),y0=Math.min(bb.y,bt.y)-.09*D,y1=Math.max(bb.y,bt.y)+.01*D;
+    for(let x=x0;x<=x1;x+=step)for(let y=y0;y<=y1;y+=step)brow.push(back({x,y}))}
+  const sk=grab(skin),br=grab(brow);
+  if(sk.length)S.skin=med(sk);
+  if(br.length)addCol('Your brows',darkest(br,.3),'Matched from your photo.');
+}
+function pickAt(p){
+  const D=dist(S.pts.A.oc,S.pts.B.oc),r=Math.max(2,D*.015),l=[];
+  for(let x=-r;x<=r;x+=Math.max(1,r/6))for(let y=-r;y<=r;y+=Math.max(1,r/6))l.push({x:p.x+x,y:p.y+y});
+  const a=grab(l);if(a.length)addCol('Your pick',darkest(a,.5),'Picked from your photo.');
+  S.picking=false;cv.classList.toggle('edit',S.view==='points');chip('');
+}
+async function loadPhoto(file){
+  if(!file)return;
+  const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{
+    const sc=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    URL.revokeObjectURL(url);usePhoto(c);
+  };
+  im.onerror=()=>chip('That file couldn’t be opened as a photo.');
+  im.src=url;
+}
+/* ---------- photo checks: angle, distance, expression, light ---------- */
+const QC={yaw:7,pitch:12,roll:5,near:.62,far:.17,irisPx:9,raise:.45,smile:.6,blink:.5,match:.07};
+function poseOf(res){
+  const m=res.facialTransformationMatrixes&&res.facialTransformationMatrixes[0];if(!m||!m.data)return null;
+  const d=m.data,g=180/Math.PI;return {yaw:Math.asin(clamp(-d[2],-1,1))*g,pitch:Math.atan2(d[6],d[10])*g,roll:Math.atan2(d[1],d[0])*g};
+}
+const scratch=document.createElement('canvas');
+function faceLight(src,L,W,H){
+  const k=Math.min(1,240/W);scratch.width=Math.round(W*k);scratch.height=Math.round(H*k);
+  const x=scratch.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,scratch.width,scratch.height);
+  const D=scratch.getContext('2d').getImageData(0,0,scratch.width,scratch.height).data,side=ids=>{let t=0,n=0;
+    for(const i of ids){const px=Math.round(L[i].x*W*k),py=Math.round(L[i].y*H*k);for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){const X=px+dx,Y=py+dy;if(X<0||Y<0||X>=scratch.width||Y>=scratch.height)continue;const o=(Y*scratch.width+X)*4;t+=.299*D[o]+.587*D[o+1]+.114*D[o+2];n++}}return n?t/n:128};
+  return [side([50,101,118,151]),side([280,330,347,380])];
+}
+function qc(res,W,H,src){
+  const items=[],add=(ok,label,fix)=>items.push({ok,label,fix});
+  if(!res||!res.faceLandmarks||!res.faceLandmarks.length){add(false,'Face found','We couldn’t find a face. Face the camera with your whole face in the frame.');return {ok:false,items}}
+  const L=res.faceLandmarks[0],P=i=>({x:L[i].x*W,y:L[i].y*H}),bs={};
+  ((res.faceBlendshapes&&res.faceBlendshapes[0]&&res.faceBlendshapes[0].categories)||[]).forEach(c=>bs[c.categoryName]=c.score);
+  const b=k=>bs[k]||0,pose=poseOf(res)||{yaw:0,pitch:0,roll:Math.atan2(P(263).y-P(33).y,P(263).x-P(33).x)*180/Math.PI};
+  const inFrame=OVAL.every(i=>{const q=P(i);return q.x>2&&q.y>2&&q.x<W-2&&q.y<H-2});
+  add(inFrame,'Whole face in frame','Move back a little so your whole face, chin to hairline, is in the photo.');
+  const fw=dist(P(234),P(454))/Math.min(W,H),iris=(dist(P(469),P(471))+dist(P(474),P(476)))/2;
+  add(fw<=QC.near&&fw>=QC.far&&iris>=QC.irisPx,'Good distance',fw>QC.near?'Hold the phone a little further away. Too close stretches the face.':'Bring the phone a little closer, about arm’s length.');
+  add(Math.abs(pose.yaw)<=QC.yaw&&Math.abs(pose.pitch)<=QC.pitch,'Facing straight on',Math.abs(pose.yaw)>QC.yaw?'Turn your face to look square into the camera.':'Keep your chin level, phone at eye height, not above or below.');
+  add(Math.abs(pose.roll)<=QC.roll,'Head level','Keep your head level, not tilted to one side.');
+  add(Math.max(b('eyeBlinkLeft'),b('eyeBlinkRight'))<QC.blink,'Eyes open','Open your eyes and look at the camera.');
+  add(Math.max(b('browInnerUp'),b('browOuterUpLeft'),b('browOuterUpRight'))<QC.raise,'Brows relaxed','Relax your brows. Raised brows move the shape we measure.');
+  add(Math.max(b('mouthSmileLeft'),b('mouthSmileRight'))<QC.smile&&b('jawOpen')<.35,'Relaxed face','Relax your face, no big smile. Smiling lifts the cheeks and the brows with them.');
+  if(src){const [l,r]=faceLight(src,L,W,H),m=(l+r)/2;add(m>55&&m<230&&Math.abs(l-r)<50,'Even light',m<=55?'Find more light, like facing a window.':m>=230?'Too bright. Step out of direct sun or flash.':'Light one side only. Face the light so both sides are lit evenly.')}
+  return {ok:items.every(i=>i.ok),items,pose};
+}
+function showQC(q,step){
+  const P=step===1?'Photo 1':step===2?'Photo 2':'Your photo';
+  $('qc').hidden=false;$('qc').className='calib qc '+(q.ok?'good':'bad');
+  $('qch').textContent=q.ok?`${P} passed every check`:`${P} needs a retake`;
+  const show=q.ok?q.items:q.items.filter(i=>!i.ok).concat(q.items.filter(i=>i.ok));
+  $('qcl').innerHTML=show.map(i=>`<li class="${i.ok?'ok':'bad'}"><i>${i.ok?'✓':'!'}</i><span>${i.label}${i.ok?'':`<small>${i.fix}</small>`}</span></li>`).join('');
+  $('qca').hidden=q.ok;$('qretake').textContent='Retake '+P.toLowerCase().replace('your ','');
+}
+/* ---------- the face ruler: card measurement carried from photo 1 to photo 2 ---------- */
+let ruler=null;try{const r=JSON.parse(localStorage.getItem('browfit-ruler')||'null');if(r&&r.oc>60&&r.oc<130)ruler=r}catch(e){}
+const cosd=a=>Math.cos((a||0)*Math.PI/180);
+function faceMM(mpp){const P=S.pts,c=cosd(S.pose&&S.pose.yaw);return {oc:dist(P.A.oc,P.B.oc)*mpp/c,ic:dist(P.A.ic,P.B.ic)*mpp/c,iris:S.iris*mpp}}
+function rulerFit(){
+  const P=S.pts,c=cosd(S.pose&&S.pose.yaw),e=[[ruler.oc*c/dist(P.A.oc,P.B.oc),3],[ruler.ic*c/dist(P.A.ic,P.B.ic),1]];
+  if(S.iris)e.push([ruler.iris/S.iris,1]);
+  const w=e.reduce((t,x)=>t+x[1],0),mpp=e.reduce((t,x)=>t+x[0]*x[1],0)/w,v=e.map(x=>x[0]);
+  return {mpp,spread:(Math.max(...v)-Math.min(...v))/mpp};
+}
+function photoStep(){return S.want2?2:$('hascard').checked?1:ruler?2:0}
+async function usePhoto(c){
+  const step=photoStep();
+  ID=null;S.lm=null;S.scan=null;S.pose=null;['scanres','qc','next2','calib'].forEach(k=>$(k).hidden=true);S.cols=PRESETS.slice();S.col=2;S.skin=null;S.picking=false;
+  Object.assign(S,{img:c,orig:c,W:c.width,H:c.height,iris:0,card:null,scale:'auto',calib:false,step,rmpp:0});setPressed('scales','s','auto');
+  $('pick').hidden=true;$('work').hidden=false;$('shop').hidden=false;$('prev').hidden=$('next').hidden=false;cv.classList.remove('edit');
+  S.pts=defaults();setCrop();render();
+  let res=null;
+  try{const det=await finder();chip('Checking your photo…');res=det.detect(c)}catch(e){}
+  const q=qc(res,c.width,c.height,c);
+  if(!res||!res.faceLandmarks||!res.faceLandmarks.length){
+    showQC(q,step);chip('');setView('points');
+    if(step===2)chip('No face found, so photo 1’s measurement can’t carry across. Retake photo 2.');
+    return;
+  }
+  S.pts=fromLandmarks(res.faceLandmarks[0]);S.pose=q.pose;chip('');sampleFace();
+  if(step===2&&ruler){const f=rulerFit();S.rmpp=f.mpp;q.items.push({ok:f.spread<=QC.match,label:'Matches photo 1',fix:'Your eye measurements don’t line up with photo 1, usually from a turned head or squinting. Retake, facing the camera the same way.'});q.ok=q.ok&&f.spread<=QC.match}
+  showQC(q,step);S.qcPending=!q.ok;
+  if(q.ok)afterQC();else{setCrop();render();$('work').scrollIntoView({behavior:'smooth'})}
+}
+function afterQC(){
+  S.qcPending=false;
+  if(S.step===1)startCalib();
+  else if(S.step===2&&S.rmpp){S.scale='ruler';S.want2=false;setPressed('scales','s','auto');setCrop();setView('look');chip('Sized from photo 1’s card. Nothing painted over.');setTimeout(()=>{if(!S.calib&&!S.picking)chip('')},3000)}
+  else{setCrop();setView('look')}
+}
+$('qany').onclick=()=>{$('qca').hidden=true;afterQC()};
+$('qretake').onclick=()=>{if(liveOK())openCam();else (S.step===2?$('up2'):$('up')).click()};
+$('up2').onchange=e=>{S.want2=true;loadPhoto(e.target.files[0]);e.target.value=''};
+$('use1').onclick=()=>{S.want2=false;$('next2').hidden=true;if(S.card){S.scale='card';S.img=paintOut(S.orig,S.card);ID=null;chip('Card painted out. Swipe to try styles.');setTimeout(()=>chip(''),2500)}setCrop();setView('look')};
+/* ---------- live camera: goes green only when every check passes ---------- */
+const liveOK=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.isSecureContext&&!(document.featurePolicy&&!document.featurePolicy.allowsFeature('camera')));
+let cam=null;
+async function openCam(){
+  const v=$('camv');$('cam').className='cam';$('camtip').textContent='Starting the camera…';$('camshot').disabled=true;
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:1280}},audio:false});
+    cam={st,good:0,last:0,run:true};v.srcObject=st;$('cam').hidden=false;await v.play();await finder();
+  }catch(e){closeCam();$('livenote').hidden=false;$('livenote').textContent='The live camera isn’t available here, so use Take photo instead. We still check the photo before using it.';$('live1').hidden=$('live2').hidden=true;return}
+  const tick=t=>{
+    if(!cam||!cam.run)return;requestAnimationFrame(tick);
+    if(t-cam.last<170||v.readyState<2||!v.videoWidth)return;cam.last=t;
+    let res=null;try{res=S.det.detect(v)}catch(e){return}
+    const q=qc(res,v.videoWidth,v.videoHeight,v),bad=q.items.find(i=>!i.ok);
+    cam.good=q.ok?cam.good+1:0;$('cam').classList.toggle('ok',q.ok);$('camshot').disabled=!q.ok;
+    $('camtip').textContent=bad?bad.fix:cam.good<3?'Perfect. Hold still…':'Got it';
+    if(cam.good>=6)snap();
+  };
+  requestAnimationFrame(tick);
+}
+function closeCam(){if(cam){cam.run=false;cam.st&&cam.st.getTracks().forEach(t=>t.stop())}cam=null;$('cam').hidden=true;$('camv').srcObject=null}
+function snap(){
+  const v=$('camv');if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);closeCam();usePhoto(c);
+}
+$('camx').onclick=closeCam;$('camshot').onclick=snap;
+$('live1').onclick=()=>{S.want2=false;openCam()};$('live2').onclick=()=>{S.want2=true;openCam()};
+if(liveOK()){$('live1').hidden=false;$('live2').hidden=false}
+$('hascard').onchange=upText;
+$('up').onchange=e=>{S.want2=false;loadPhoto(e.target.files[0]);e.target.value=''};
+window.bfDebug={finder,QC,noBrows:()=>noBrows(),get S(){return S},get ruler(){return ruler}};
+$('newp').onclick=()=>{S.want2=false;closeCam();showMeasured();$('pick').hidden=false;$('work').hidden=true;$('shop').hidden=true;$('up').value='';window.scrollTo(0,0)};
+
+/* ---------- shapes strip ---------- */
+function thumb(sh){
+  const o=outlineMM(sh,.62+sh.shift,50,{thick:1,lift:0},24);
+  return `<svg viewBox="-3 -2 56 16" aria-hidden="true"><path d="${pathFrom(o,x=>x,y=>13-y)}" fill="currentColor"/></svg>`;
+}
+$('strip').innerHTML=SHAPES.map((s,i)=>`<button data-i="${i}" aria-pressed="${i===0}">${thumb(s)}${s.n}</button>`).join('');
+$('strip').onclick=e=>{const b=e.target.closest('button');if(b)pickShape(+b.dataset.i)};
+function pickShape(i){
+  S.shape=(i+SHAPES.length)%SHAPES.length;
+  [...$('strip').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===S.shape));
+  $('strip').children[S.shape].scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});
+  $('sname').textContent=SHAPES[S.shape].n;$('sdesc').textContent=SHAPES[S.shape].d;render();
+}
+$('prev').onclick=()=>pickShape(S.shape-1);$('next').onclick=()=>pickShape(S.shape+1);
+document.addEventListener('keydown',e=>{if(!S.img||e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft')pickShape(S.shape-1);if(e.key==='ArrowRight')pickShape(S.shape+1)});
+
+/* ---------- controls ---------- */
+function setPressed(id,key,val){[...$(id).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset[key]===val))}
+function setView(v){S.view=v;if(S.pts)setCrop();setPressed('views','v',v);cv.classList.toggle('edit',v==='points');
+  $('vhint').textContent=v==='points'?'Drag the dots: white for eye corners, pink for irises, blue for nose wings, brown for where each brow starts and ends.':'Swipe the photo or tap a shape to flick through.';render()}
+$('views').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)};
+function swatches(){
+  $('sw').innerHTML=S.cols.map((c,i)=>`<button data-i="${i}" aria-label="${c[0]}" title="${c[0]}" aria-pressed="${i===S.col}" style="background:rgb(${c[1].join(',')})"></button>`).join('')+
+   '<button class="drop" id="drop" aria-label="Pick a colour from the photo" title="Pick from photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21l1.5-4.5L14 7l3 3-9.5 9.5z"/><path d="M14 7l3-3a2.1 2.1 0 013 3l-3 3"/></svg></button>';
+  const c=S.cols[S.col];
+  if(window.bfCart)window.bfCart();
+  $('shade').textContent=c[0]+'. '+(c[2]?c[2]+' ':'')+'Tip: brow makeup usually looks most natural matched to your brow hairs, or one shade lighter if your hair is very dark.';
+}
+$('sw').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='drop'){S.picking=true;cv.classList.add('edit');if(S.view!=='look')setView('look');chip('Tap your hair or brows in the photo to match that colour.');$('work').scrollIntoView({behavior:'smooth'});return}
+  S.col=+b.dataset.i;swatches();if(S.view!=='look')setView('look');else render()};
+function addCol(name,rgb,note){S.cols=S.cols.filter(c=>c[0]!==name);S.cols.unshift([name,rgb,note]);S.col=0;swatches();render()}
+swatches();showMeasured();
+$('rngs').innerHTML=RNG.map(r=>`<label class="rng" for="r-${r[0]}">${r[1]}<output id="o-${r[0]}">${r[6](r[5])}</output><input id="r-${r[0]}" type="range" min="${r[2]}" max="${r[3]}" step="${r[4]}" value="${r[5]}"></label>`).join('');
+RNG.forEach(r=>{$('r-'+r[0]).oninput=e=>{S.adj[r[0]]=+e.target.value;$('o-'+r[0]).textContent=r[6](+e.target.value);render()}});
+$('reset').onclick=()=>RNG.forEach(r=>{S.adj[r[0]]=r[5];$('r-'+r[0]).value=r[5];$('o-'+r[0]).textContent=r[6](r[5]);render()});
+$('scales').onclick=e=>{
+  const b=e.target.closest('button');if(!b||!S.pts)return;
+  if(b.dataset.s==='card'){startCalib();$('work').scrollIntoView({behavior:'smooth'})}else endCalib(false);
+};
+function startCalib(){
+  if(S.img!==S.orig){S.img=S.orig;ID=null}
+  S.scale='card';setPressed('scales','s','card');
+  if(!S.card){const F=frame(),half=CARD_MM/autoMpp()/2,c=Math.cos(F.th),s=Math.sin(F.th);
+    const cy=Math.min(...['A','B'].flatMap(k=>[F.to(S.pts[k].bb).y,F.to(S.pts[k].bt).y]))-6/autoMpp();
+    const at=x=>({x:F.M.x+x*c-cy*s,y:F.M.y+x*s+cy*c});S.card={a:at(-half),b:at(half)}}
+  S.calib=true;$('calib').hidden=false;$('prev').hidden=$('next').hidden=true;cv.classList.add('edit');setCrop();
+  chip('Drag the pink dots onto the bottom corners of your card.');render();
+}
+function endCalib(keep){
+  S.calib=false;$('calib').hidden=true;$('prev').hidden=$('next').hidden=false;chip('');
+  if(!keep){S.scale='auto';setPressed('scales','s','auto')}
+  else if(S.card){
+    const mpp=CARD_MM/dist(S.card.a,S.card.b);
+    if(S.iris){myIris=mpp*S.iris;try{localStorage.setItem('browfit-iris',myIris.toFixed(2))}catch(e){}}
+    if(S.lm){ruler=faceMM(mpp);try{localStorage.setItem('browfit-ruler',JSON.stringify(ruler))}catch(e){}}
+    if(S.step===1&&ruler){S.want2=true;$('next2').hidden=false;$('qc').hidden=true;
+      $('n2t').textContent=`Measured from your card: eye corners ${ruler.oc.toFixed(1)} mm apart, inner corners ${ruler.ic.toFixed(1)} mm${ruler.iris?`, irises ${ruler.iris.toFixed(1)} mm`:''}.`;
+      setCrop();setView('look');$('next2').scrollIntoView({behavior:'smooth',block:'center'});return}
+    S.img=paintOut(S.orig,S.card);ID=null;chip('Card removed. Swipe to try styles.');setTimeout(()=>{if(!S.calib&&!S.picking)chip('')},2500);
+  }
+  setCrop();setView('look');
+}
+// paint the card out of the photo using the forehead skin just below it, with soft edges and a little grain
+$('full').onchange=()=>{if(S.pts){setCrop();render()}};
+$('erase').onchange=e=>{if(e.target.checked&&!S.lm){e.target.checked=false;chip('Hiding your brows needs automatic face detection. Try a clearer, front-on photo.');setTimeout(()=>chip(''),3000);return}render()};
+/* ---------- hide the customer's own brows: fill each brow with the skin above and below it ---------- */
+const BROW=[[[70,63,105,66,107],[46,53,52,65,55]],[[300,293,334,296,336],[276,283,282,295,285]]];
+function noBrows(){
+  if(S.nb&&S.nbSrc===S.img)return S.nb;
+  const src=S.img,W=src.width,H=src.height,out=document.createElement('canvas');out.width=W;out.height=H;
+  const oc=out.getContext('2d');oc.drawImage(src,0,0);
+  const sd=src.getContext('2d').getImageData(0,0,W,H).data,F=frame(),c=Math.cos(F.th),s=Math.sin(F.th),back=(u,v)=>({x:F.M.x+u*c-v*s,y:F.M.y+u*s+v*c});
+  const get=(x,y)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=W||y>=H)return null;const i=(y*W+x)*4;return [sd[i],sd[i+1],sd[i+2]]};
+  const D=dist(S.pts.A.oc,S.pts.B.oc);
+  for(const [up,lo] of BROW){
+    const U=up.map(i=>F.to(S.lm[i])).sort((a,b)=>a.x-b.x),Lw=lo.map(i=>F.to(S.lm[i])).sort((a,b)=>a.x-b.x);
+    const at=(arr,u)=>{if(u<=arr[0].x)return arr[0].y;for(let i=1;i<arr.length;i++)if(u<=arr[i].x){const a=arr[i-1],b=arr[i],t=(u-a.x)/((b.x-a.x)||1);return a.y+(b.y-a.y)*t}return arr[arr.length-1].y};
+    const u0=Math.min(U[0].x,Lw[0].x),u1=Math.max(U[U.length-1].x,Lw[Lw.length-1].x),len=u1-u0,inner=Math.abs(u0)<Math.abs(u1);
+    const ext0=len*(inner?.05:.14),ext1=len*(inner?.14:.05),pad=D*.008+1.5,fe=Math.max(3,D*.04);
+    // band per column: find where the brow hairs actually start and stop, by darkness against the forehead skin
+    const bm=(u0+u1)/2,eyes=[[159,158,160,157,161],[386,385,387,384,388]].map(e=>e.map(i=>F.to(S.lm[i]))),eye=eyes.sort((a,b)=>Math.abs(a[0].x-bm)-Math.abs(b[0].x-bm))[0],eyeTop=Math.min(...eye.map(p=>p.y));
+    const raw=[],L1=p=>p?lum(p):255;
+    for(let u=u0-ext0;u<=u1+ext1;u+=1){
+      const uc=clamp(u,u0,u1),t=at(U,uc),b=at(Lw,uc),mid=(t+b)/2,half=Math.max(2,(b-t)/2);
+      const fh=[];for(let v=mid-half-D*.11;v<mid-half-D*.05;v+=1){const q=back(u,v),p=get(q.x,q.y);if(p)fh.push(L1(p))}
+      fh.sort((a,b)=>a-b);const Ls=fh.length?fh[fh.length>>1]:200,thr=Math.min(Ls-22,Ls*.8),hair=v=>{const q=back(u,v);return L1(get(q.x,q.y))<thr};
+      const lim0=mid-half*1.9,lim1=Math.min(mid+half*2.6,eyeTop-D*.035);let top=mid-half*.6,bot=Math.min(mid+half*.6,lim1),miss=0;
+      for(let v=mid;v>lim0;v-=1){if(hair(v)){top=Math.min(top,v);miss=0}else if(++miss>3)break}
+      miss=0;for(let v=mid;v<lim1;v+=1){if(hair(v)){bot=Math.max(bot,v);miss=0}else if(++miss>3)break}
+      const taper=u<u0?1-(u0-u)/ext0:u>u1?1-(u-u1)/ext1:1,sh=Math.sqrt(Math.max(0,taper)),m2=(top+bot)/2,hh=(bot-top)/2*(.3+.7*sh)+pad;
+      raw.push({u,top:m2-hh,bot:Math.min(m2+hh,lim1+pad)});
+    }
+    const med1=(arr,i,key,r)=>{const w=arr.slice(Math.max(0,i-r),i+r+1).map(c=>c[key]).sort((a,b)=>a-b);return w[w.length>>1]};
+    const cols=raw.map((c,i)=>{const top=med1(raw,i,'top',4),bot=med1(raw,i,'bot',4),above=[],below=[];
+      for(let v=top-D*.035;v<top-D*.006;v+=1){const q=back(c.u,v),p=get(q.x,q.y);if(p)above.push(p)}
+      for(let v=bot+D*.006;v<bot+D*.022;v+=1){const q=back(c.u,v),p=get(q.x,q.y);if(p)below.push(p)}
+      const pick=a=>a.length?med(a.sort((p,q)=>lum(q)-lum(p)).slice(0,Math.ceil(a.length*.6))):null;
+      return {u:c.u,top,bot,a:pick(above),b:pick(below)}});
+    const n=cols.length,k=Math.max(3,Math.round(n*.06)),sm=key=>cols.map((_,i)=>{const w=cols.slice(Math.max(0,i-k),i+k+1).map(c=>c[key]).filter(Boolean);return w.length?[0,1,2].map(j=>w.reduce((t,x)=>t+x[j],0)/w.length):[200,170,150]});
+    const A=sm('a'),B=sm('b');
+    // pixel pass over the band's bounding box
+    const corners=cols.flatMap(c=>[back(c.u,c.top-fe),back(c.u,c.bot+fe)]),x0=Math.max(0,Math.floor(Math.min(...corners.map(p=>p.x)))),x1=Math.min(W,Math.ceil(Math.max(...corners.map(p=>p.x)))),y0=Math.max(0,Math.floor(Math.min(...corners.map(p=>p.y)))),y1=Math.min(H,Math.ceil(Math.max(...corners.map(p=>p.y))));
+    if(x1<=x0||y1<=y0)continue;
+    const img=oc.getImageData(x0,y0,x1-x0,y1-y0),d=img.data,bw=x1-x0;
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+      const q=F.to({x,y}),i=Math.round(q.x-(u0-ext0));if(i<0||i>=n)continue;
+      const cl=cols[i],dv=q.y<cl.top?cl.top-q.y:q.y>cl.bot?q.y-cl.bot:0;if(dv>=fe)continue;
+      const al=(dv?1-dv/fe:1)*clamp(Math.min(i,n-1-i)/fe,0,1),t0=clamp((q.y-cl.top)/((cl.bot-cl.top)||1),0,1),t=t0<.45?0:((t0-.45)/.55)**2*.75,o=((y-y0)*bw+(x-x0))*4;
+      const sh=cl.bot-cl.top+D*.012,sp=back(q.x,q.y-sh),tx=get(sp.x,sp.y)||A[i];
+      for(let j=0;j<3;j++){const f=tx[j]+(A[i][j]*(1-t)+B[i][j]*t-A[i][j]);d[o+j]=d[o+j]*(1-al)+f*al}
+    }
+    oc.putImageData(img,x0,y0);
+  }
+  S.nb=out;S.nbSrc=S.img;return out;
+}
+function paintOut(src,card){
+  const W=src.width,H=src.height,a=card.a,b=card.b,w=dist(a,b),ex={x:(b.x-a.x)/w,y:(b.y-a.y)/w},up={x:ex.y,y:-ex.x},h=w*54/CARD_MM;
+  const P=(t,v)=>({x:a.x+ex.x*t+up.x*v,y:a.y+ex.y*t+up.y*v});
+  const sd=src.getContext('2d').getImageData(0,0,W,H).data,get=q=>{const x=Math.round(q.x),y=Math.round(q.y);if(x<0||y<0||x>=W||y>=H)return null;const i=(y*W+x)*4;return [sd[i],sd[i+1],sd[i+2]]};
+  const mx=w*.06,mt=w*.06,mb=w*.03,feather=w*.035,step=Math.max(1,w/120);
+  const patch=document.createElement('canvas');patch.width=W;patch.height=H;const pc=patch.getContext('2d');
+  const cols=[];
+  for(let t=-mx-feather;t<=w+mx+feather;t+=step){
+    const col=[];for(let v=-mb-w*.01;v>=-mb-w*.06;v-=Math.max(1,w/200)){const c=get(P(t,v));if(c)col.push(c)}
+    const top=[];for(let v=h+mt+w*.01;v<=h+mt+w*.05;v+=Math.max(1,w/200)){const c=get(P(t,v));if(c)top.push(c)}
+    if(col.length){col.sort((p,q)=>lum(p)-lum(q));const lo=med(col.slice(Math.floor(col.length*.4)));cols.push([t,lo,top.length?med(top):lo])}
+  }
+  const k=Math.max(2,Math.round(cols.length*.08));
+  for(let i=0;i<cols.length;i++){
+    const t=cols[i][0],win=cols.slice(Math.max(0,i-k),i+k+1),avg=n=>[0,1,2].map(j=>Math.round(win.reduce((s,c)=>s+c[n][j],0)/win.length)),lo=avg(1),hi=avg(2);
+    const g0=P(t,-mb),g1=P(t,h+mt),g=pc.createLinearGradient(g0.x,g0.y,g1.x,g1.y);
+    g.addColorStop(0,`rgb(${lo.join(',')})`);g.addColorStop(.55,`rgb(${lo.join(',')})`);g.addColorStop(1,`rgb(${hi.join(',')})`);pc.fillStyle=g;
+    const q=[P(t,-mb-feather),P(t+step+1,-mb-feather),P(t+step+1,h+mt+feather),P(t,h+mt+feather)];
+    pc.beginPath();q.forEach((r,i)=>i?pc.lineTo(r.x,r.y):pc.moveTo(r.x,r.y));pc.fill();
+  }
+  const soft=document.createElement('canvas');soft.width=W;soft.height=H;const sc=soft.getContext('2d');
+  sc.filter=`blur(${(w*.02).toFixed(1)}px)`;sc.drawImage(patch,0,0);sc.filter='none';
+  const box=[P(-mx-feather,-mb-feather),P(w+mx+feather,-mb-feather),P(w+mx+feather,h+mt+feather),P(-mx-feather,h+mt+feather)];
+  const x0=Math.max(0,Math.floor(Math.min(...box.map(r=>r.x)))),y0=Math.max(0,Math.floor(Math.min(...box.map(r=>r.y))));
+  const x1=Math.min(W,Math.ceil(Math.max(...box.map(r=>r.x)))),y1=Math.min(H,Math.ceil(Math.max(...box.map(r=>r.y))));
+  if(x1>x0&&y1>y0){const g=sc.getImageData(x0,y0,x1-x0,y1-y0),d=g.data;for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*7;d[i]+=n;d[i+1]+=n;d[i+2]+=n}sc.putImageData(g,x0,y0)}
+  const mask=document.createElement('canvas');mask.width=W;mask.height=H;const mc=mask.getContext('2d');
+  mc.filter=`blur(${(feather/2).toFixed(1)}px)`;mc.fillStyle='#fff';mc.beginPath();
+  [P(-mx,-mb),P(w+mx,-mb),P(w+mx,h+mt),P(-mx,h+mt)].forEach((r,i)=>i?mc.lineTo(r.x,r.y):mc.moveTo(r.x,r.y));mc.fill();
+  sc.globalCompositeOperation='destination-in';sc.drawImage(mask,0,0);
+  const out=document.createElement('canvas');out.width=W;out.height=H;const oc=out.getContext('2d');oc.drawImage(src,0,0);oc.drawImage(soft,0,0);
+  return out;
+}
+$('cdone').onclick=()=>endCalib(true);
+$('cskip').onclick=()=>endCalib(false);
+
+/* ---------- pointer: swipe shapes, drag points ---------- */
+function toImg(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*cv.width/r.width/S.k+S.crop.x,y:(e.clientY-r.top)*cv.height/r.height/S.k+S.crop.y}}
+let down=null;
+cv.addEventListener('pointerdown',e=>{
+  if(!S.img||S.scan)return;if(S.picking){pickAt(toImg(e));e.preventDefault();return}down={x:e.clientX,y:e.clientY};
+  if(S.view!=='points'&&!S.calib)return;
+  const p=toImg(e),r=26*screenPx();let best=null,bd=r;
+  const cand=[];if(!S.calib)for(const s of ['A','B'])for(const k in S.pts[s])cand.push(S.pts[s][k]);
+  if(S.scale==='card'&&S.card)cand.push(S.card.a,S.card.b);
+  cand.forEach(q=>{const d=dist(p,q);if(d<bd){bd=d;best=q}});
+  if(!best&&S.calib&&S.card&&inQuad(p,cardQuad()))best={move:true,last:p};
+  if(best){S.drag=best;cv.setPointerCapture(e.pointerId);e.preventDefault()}
+});
+cv.addEventListener('pointermove',e=>{if(!S.drag)return;const p=toImg(e);
+  if(S.drag.move){const dx=p.x-S.drag.last.x,dy=p.y-S.drag.last.y;for(const q of [S.card.a,S.card.b]){q.x+=dx;q.y+=dy}S.drag.last=p}else{S.drag.x=p.x;S.drag.y=p.y}render()});
+cv.addEventListener('pointerup',e=>{
+  if(S.drag){S.drag=null;return}
+  if(!down||S.calib){down=null;return}const dx=e.clientX-down.x,dy=e.clientY-down.y;down=null;
+  if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3)pickShape(S.shape+(dx<0?1:-1));
+});
+cv.addEventListener('pointercancel',()=>{S.drag=null;down=null});
+
+/* ---------- export ---------- */
+function sheet(){
+  const B=brows(),sh=SHAPES[S.shape],L=(B.A.L+B.B.L)/2,ua=(B.A.ua+B.B.ua)/2,o=outlineMM(sh,ua,L,S.adj,64);
+  let top=0,bot=1e9;o.hi.forEach(p=>top=Math.max(top,p[1]));o.lo.forEach(p=>bot=Math.min(bot,p[1]));
+  const half=B.gap/2,K=PIECE,W=2*(half+L+K.side+K.tab),h=top+K.top+K.bot,gy=5,cx0=105,y0=30,rows=Math.max(1,Math.floor((297-y0-28)/(h+gy)));
+  let g='';
+  for(let i=0;i<rows;i++){
+    const by=y0+i*(h+gy)+top+K.top,ty=v=>by+v;
+    g+=`<path d="${piecePath(half,L,top,v=>cx0+v,ty)}" fill="none" stroke="#888" stroke-width="0.25"/>`;
+    for(const sg of [-1,1]){
+      g+=`<path d="${pathFrom(o,v=>cx0+sg*(half+v),v=>by-v)}" fill="none" stroke="#000" stroke-width="0.25"/>`;
+      const xt=cx0+sg*(half+L+K.side);g+=`<path d="M${xt.toFixed(2)} ${(by-top-K.top+1).toFixed(2)}V${(by+K.bot-1).toFixed(2)}" stroke="#2f6fd6" stroke-width="0.25" stroke-dasharray="1 1"/>`;
+    }
+  }
+  const nm=sh.n.replace(/&/g,'and');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297">
+<text x="15" y="14" font-family="Arial" font-size="5" font-weight="700">Browprint stencils: ${nm}</text>
+<text x="15" y="20" font-family="Arial" font-size="3">Length ${L.toFixed(1)} mm, height ${(top-bot).toFixed(1)} mm, gap ${B.gap.toFixed(1)} mm. One-piece pairs.</text>
+<text x="15" y="25" font-family="Arial" font-size="3">Black = cut brow openings. Grey = cut sticker outline. Blue dashed = peel-tab edge, no adhesive beyond it.</text>
+${g}
+<path d="M15 285h50M15 282v6M65 282v6" stroke="#000" stroke-width="0.4" fill="none"/>
+<text x="70" y="286.5" font-family="Arial" font-size="3">Print at 100%: this bar should measure 50 mm</text>
+</svg>`;
+}
+let DL=null;
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
+const msg=t=>{$('dlmsg').textContent=t};
+async function copy(){try{await navigator.clipboard.writeText(sheet());msg('SVG copied. Paste it into a text file saved as .svg, or straight into Cricut Design Space.')}catch(e){msg('Copying isn’t allowed here. Try the download button instead.')}}
+$('cp').onclick=copy;
+const $$=v=>'$'+(Math.round(v*100)/100).toFixed(v%1?2:0);
+const STEN={why:['Joined pair: neither side can slide, and both sit level','Skin-safe adhesive grips while you fill, then peels off clean','Wide border holds on skin, not brow hairs','See-through film with a printed mm guide','Peel tabs and a nose notch for dead-centre placement'],
+  use:['Wipe your brow area with a prep wipe and let it dry','Line the nose notch up with the bridge of your nose','Press from the centre out to the peel tabs','Fill in with pencil or powder, then peel from a tab']};
+const P={
+ s10:{g:'sten',n:'Try pack',t:'10 one-piece pairs',p:19,img:'s10',blurb:'Your design, 10 pairs. A good first box.',why:STEN.why,box:['10 one-piece stencil pairs cut to your design','How-to card'],use:STEN.use},
+ s30:{g:'sten',n:'Month pack',t:'30 one-piece pairs',p:39,was:57,img:'s30',badge:'Best value',blurb:'$1.30 a pair instead of $1.90.',why:['Best price per pair: $1.30 instead of $1.90',...STEN.why],box:['30 one-piece stencil pairs cut to your design','How-to card'],use:STEN.use},
+ club:{g:'sten',n:'Refill club',t:'30 pairs every 2 months',p:33,was:39,img:'club',badge:'Save 15%',club:1,blurb:'Never run out. Free shipping, skip or cancel any time.',why:['15% off the Month pack price, every delivery','Free shipping on every delivery','Re-scan any time and your next box is cut to your new design','Skip, pause or cancel in one tap',...STEN.why.slice(0,2)],box:['30 one-piece stencil pairs every 2 months'],use:STEN.use},
+ tint:{g:'extra',n:'Brow tint',t:'At-home tint kit',p:24,img:'tint',shade:1,blurb:'Tints the hairs, lasts up to 4 weeks.',why:['Shade matched to the brow colour in your photo','Tints the hairs themselves, so brows look fuller without makeup','Lasts up to 4 weeks','Use it through your stencil for a perfectly shaped tint'],box:['Tint and developer','Mixing dish and brush','Instructions'],use:['Do a patch test 48 hours before first use','Stick on your stencil, mix and apply','Leave for the time on the pack, then wipe off and peel']},
+ pencil:{g:'extra',n:'Brow pencil',t:'Fine-tip pencil with spoolie',p:16,img:'pencil',shade:1,blurb:'Ultra-fine tip draws hair-like strokes.',why:['Shade matched to the brow colour in your photo','1.5 mm tip for hair-like strokes inside the stencil line','Long-wear, smudge-resistant formula','Spoolie on the end to blend and brush through'],box:['1 retractable brow pencil with spoolie'],use:['Fill inside the stencil with short, upward strokes','Peel the stencil off','Brush through with the spoolie to soften']},
+ powder:{g:'extra',n:'Brow powder',t:'Compact with angled brush',p:18,img:'powder',shade:1,blurb:'Soft, buildable fill, perfect through a stencil.',why:['Shade matched to the brow colour in your photo','Soft, buildable powder for a natural, fuller fill','Presses cleanly through the stencil for a crisp edge','Mirror compact with an angled brush'],box:['Brow powder compact with mirror','Angled brush'],use:['Tap the brush and press powder through the stencil','Build up the tail more than the head','Peel off and blend the front edge with a spoolie']},
+ gel:{g:'extra',n:'Clear brow gel',t:'Flexible hold',p:15,img:'gel',blurb:'Locks hairs in place all day, no flakes.',why:['Clear, so it works with any shade','Flexible hold that sets hairs without going crunchy','Doesn’t flake or leave white residue','Seals pencil and powder so it lasts longer'],box:['1 clear brow gel with fine wand'],use:['After peeling the stencil, brush hairs up and out','Let it set for 30 seconds']},
+ wipes:{g:'extra',n:'Prep wipes',t:'30 wipes, resealable pack',p:9,img:'wipes',blurb:'Removes oil so your stencil grips. Tidies edges after.',why:['Removes oil and moisturiser, the main reason stencils slip','Alcohol-free, gentle on the brow area','Handy for cleaning up any edges after you peel'],box:['30 wipes in a resealable pack'],use:['Wipe your brow area and let it dry before applying','Use a fresh corner to tidy edges after']},
+ tweezers:{g:'extra',n:'Slanted tweezers',t:'Stainless steel precision tips',p:14,img:'tweezers',blurb:'Your stencil shows exactly which hairs to remove.',why:['Precision-ground slanted tips grip even short, fine hairs','Stainless steel, easy to clean','With the stencil on, any hair outside the line is a stray: pluck it and your shape stays crisp'],box:['1 pair of slanted tweezers','Protective tip cap'],use:['Stick on your stencil','Pluck hairs outside the stencil, in the direction of growth']},
+ kStart:{g:'kit',n:'Starter kit',t:'Try pack, brow pencil, prep wipes',p:37,items:['s10','pencil','wipes'],badge:'Save $7',img:'kStart',blurb:'Everything to get started.'},
+ kDay:{g:'kit',n:'Everyday kit',t:'Month pack, pencil, powder, gel, wipes',p:79,items:['s30','pencil','powder','gel','wipes'],badge:'Save $18',img:'kDay',blurb:'A month of perfect brows.'},
+ kPro:{g:'kit',n:'Complete kit',t:'Month pack, tint, pencil, powder, gel, wipes, tweezers',p:108,items:['s30','tint','pencil','powder','gel','wipes','tweezers'],badge:'Save 20%',img:'kPro',blurb:'The full brow routine in one box.'}};
+for(const k in P){const x=P[k];if(x.items){x.was=x.items.reduce((t,i)=>t+P[i].p,0);x.why=['Saves '+$$(x.was-x.p)+' on buying each item separately',...x.items.map(i=>P[i].n+': '+P[i].blurb)];x.box=x.items.map(i=>P[i].n+(P[i].shade?' (matched shade)':'')+', '+P[i].t.toLowerCase());x.use=STEN.use}}
+const Q={};for(const k in P)Q[k]=0;
+const shadeRGB=()=>`rgb(${S.cols[S.col][1].join(',')})`;
+
+/* ---------- product pictures (drawn, so they always match the customer's design and shade) ---------- */
+function stencilArt(n,dx,dy,sc){
+  if(!S.pts)return '';
+  const B=brows(),L=(B.A.L+B.B.L)/2,ua=(B.A.ua+B.B.ua)/2,o=outlineMM(SHAPES[S.shape],ua,L,S.adj,32),half=B.gap/2,K=PIECE;
+  let top=0;o.hi.forEach(p=>top=Math.max(top,p[1]));
+  const W=2*(half+L+K.side+K.tab),k=sc*130/W,cx0=80+dx,cy0=62+dy+(top+K.top-K.bot)*k/2,tx=v=>cx0+v*k,ty=v=>cy0+v*k;
+  let g='';
+  for(let i=n-1;i>=0;i--){const ox=i*5,oy=-i*5,op=i?.55:1;
+    g+=`<g transform="translate(${ox} ${oy})" opacity="${op}"><path d="${piecePath(half,L,top,tx,ty)}" fill="#fff" fill-opacity=".9" stroke="#c9aaa0" stroke-width=".8"/>`;
+    if(!i)for(const sg of [-1,1])g+=`<path d="${pathFrom(o,v=>cx0+sg*(half+v)*k,v=>cy0-v*k)}" fill="${shadeRGB()}" fill-opacity=".18" stroke="#c93d5a" stroke-width="1"/>`;
+    g+='</g>'}
+  return g;
+}
+const ART={
+ pencil:c=>`<g transform="translate(8 0) rotate(-28 80 60)"><rect x="22" y="53" width="96" height="14" rx="3" fill="#2a1c16"/><rect x="100" y="53" width="8" height="14" fill="#c9a24c"/><path d="M118 53l18 7-18 7z" fill="#e9c6b4"/><path d="M130 57.6l6 2.4-6 2.4z" fill="${c}"/><rect x="8" y="55" width="14" height="10" rx="2" fill="#c9a24c"/><g stroke="#2a1c16" stroke-width="1.6">${[0,1,2,3,4,5].map(i=>`<path d="M${-14+i*3.5} 53v14"/>`).join('')}</g><rect x="-16" y="59" width="24" height="2" fill="#2a1c16"/><text x="40" y="63.5" font-family="Outfit,sans-serif" font-size="7" font-weight="700" fill="#f3dcd4">BROWPRINT</text></g>`,
+ powder:c=>`<ellipse cx="80" cy="96" rx="52" ry="9" fill="#000" opacity=".08"/><circle cx="80" cy="66" r="40" fill="#2a1c16"/><circle cx="80" cy="66" r="31" fill="${c}"/><path d="M58 48q22-14 44 0" stroke="#fff" stroke-opacity=".25" stroke-width="5" fill="none"/><rect x="112" y="20" width="10" height="64" rx="3" transform="rotate(35 117 52)" fill="#c9a24c"/><path d="M128 6l14 10-8 8-12-6z" transform="rotate(5 132 14)" fill="#2a1c16"/>`,
+ tint:c=>`<rect x="34" y="24" width="62" height="76" rx="6" fill="#fff" stroke="#d9c3bb"/><rect x="34" y="24" width="62" height="18" rx="6" fill="#2a1c16"/><text x="65" y="37" text-anchor="middle" font-family="Outfit,sans-serif" font-size="8" font-weight="700" fill="#f3dcd4">BROW TINT</text><circle cx="65" cy="70" r="16" fill="${c}"/><rect x="104" y="44" width="20" height="54" rx="5" fill="#f6ece7" stroke="#d9c3bb"/><rect x="106" y="34" width="16" height="12" rx="3" fill="#2a1c16"/><rect x="107" y="62" width="14" height="18" rx="2" fill="${c}"/>`,
+ gel:c=>`<rect x="66" y="40" width="28" height="68" rx="9" fill="#e8f1f4" stroke="#b9ccd3"/><rect x="66" y="40" width="28" height="68" rx="9" fill="url(#gl)"/><rect x="69" y="12" width="22" height="30" rx="4" fill="#2a1c16"/><text x="80" y="80" text-anchor="middle" font-family="Outfit,sans-serif" font-size="7" font-weight="700" fill="#2a1c16" transform="rotate(-90 80 78)">CLEAR GEL</text><defs><linearGradient id="gl"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="104" y="30" width="4" height="62" rx="2" fill="#2a1c16" transform="rotate(20 106 60)"/><rect x="113" y="18" width="9" height="18" rx="4" fill="#5a4a42" transform="rotate(20 117 27)"/>`,
+ wipes:c=>`<rect x="26" y="34" width="108" height="66" rx="16" fill="#fff" stroke="#d9c3bb"/><path d="M48 34h64v22q-32 14-64 0z" fill="#c93d5a"/><text x="80" y="80" text-anchor="middle" font-family="Outfit,sans-serif" font-size="11" font-weight="700" fill="#2a1c16">PREP WIPES</text><text x="80" y="92" text-anchor="middle" font-family="Outfit,sans-serif" font-size="8" fill="#6e5a50">30 · alcohol-free</text><path d="M62 30q18-20 38 0" fill="#fff" stroke="#d9c3bb"/>`,
+ tweezers:c=>`<g transform="rotate(-35 80 62)"><path d="M18 58l104-6 14 7-14 3-104-2z" fill="#9aa3ab"/><path d="M18 62l104 2 14-2-14 8-104-6z" fill="#7d868f"/><rect x="34" y="55" width="46" height="12" rx="3" fill="#c93d5a" opacity=".85"/></g>`};
+function art(id){
+  const c=shadeRGB(),wrap=x=>`<svg viewBox="0 0 160 120" aria-hidden="true">${x}</svg>`;
+  if(id==='s10')return wrap(stencilArt(2,-3,4,1.1));
+  if(id==='s30')return wrap(stencilArt(3,-6,8,1.1)+`<text x="146" y="110" text-anchor="end" font-family="Outfit,sans-serif" font-size="16" font-weight="700" fill="#2a1c16">×30</text>`);
+  if(id==='club')return wrap(stencilArt(2,-3,-10,1)+`<g fill="none" stroke="#c93d5a" stroke-width="3" stroke-linecap="round"><path d="M140 96a11 11 0 1 0-4 9"/><path d="M134 101l2 5 5-1"/></g><text x="16" y="108" font-family="Outfit,sans-serif" font-size="11" font-weight="700" fill="#2a1c16">every 2 months</text>`);
+  if(P[id].items){const ex=P[id].items.filter(i=>i[0]!=='s'),n=ex.length,sc=Math.min(.42,(150/n)/105);
+    return wrap(stencilArt(1,0,-26,.95)+ex.map((it,i)=>{const cx=5+(i+.5)*150/n;return `<g transform="translate(${cx-80*sc} ${90-60*sc}) scale(${sc})">${ART[it](c)}</g>`}).join(''))}
+  return wrap(ART[id](c));
+}
+
+/* ---------- cards, cart, details ---------- */
+function card(id){const x=P[id];
+  return `<article class="pc" id="pc-${id}"><button class="pimg" data-d="${id}" aria-label="See details: ${x.n}">${x.badge?`<span class="badge">${x.badge}</span>`:''}<span class="art" data-art="${id}"></span></button>
+  <div class="pb"><h4><a href="#${id}" data-d="${id}">${x.n}</a></h4><p>${x.t}${x.shade?' · <i class="shd"></i>':''}</p><p>${x.blurb}</p><a href="#${id}" class="more" data-d="${id}">Why it’s better ›</a>
+  <div class="pf"><span class="pr">${$$(x.p)}${x.was?`<s>${$$(x.was)}</s>`:''}</span><span class="ctl" data-c="${id}"></span></div></div></article>`}
+$('c-kits').innerHTML=['kStart','kDay','kPro'].map(card).join('');
+$('c-sten').innerHTML=['s10','s30','club'].map(card).join('');
+$('c-extra').innerHTML=['tint','pencil','powder','gel','wipes','tweezers'].map(card).join('');
+function ctl(id){const x=P[id],q=Q[id];
+  if(x.club)return `<button class="add${q?' joined':''}" data-a="${id}" aria-pressed="${!!q}">${q?'Joined ✓':'Join'}</button>`;
+  return q?`<span class="step" data-k="${id}"><button aria-label="Remove one ${x.n}">−</button><output>${q}</output><button aria-label="Add one ${x.n}">+</button></span>`:`<button class="add" data-a="${id}">Add</button>`}
+function arts(){document.querySelectorAll('[data-art]').forEach(e=>e.innerHTML=art(e.dataset.art))}
+function cart(){
+  const shade=S.cols[S.col][0];
+  document.querySelectorAll('.shd').forEach(e=>e.textContent='matched: '+shade);
+  $('shadenote').textContent='Tint, pencil and powder come in your matched shade: '+shade+'.';
+  document.querySelectorAll('[data-c]').forEach(e=>{const id=e.dataset.c;e.innerHTML=ctl(id);$('pc-'+id).classList.toggle('on',Q[id]>0)});
+  let tot=0;for(const k in P)tot+=P[k].p*Q[k];
+  $('otot').textContent=$$(tot);
+  const n=Object.values(Q).reduce((a,b)=>a+b,0);
+  $('orep').textContent=!n?'Your cart is empty':Q.club?`today, then ${$$(P.club.p)} every 2 months`:n+' item'+(n>1?'s':'')+' · free shipping over $50';
+  $('order').disabled=!n;
+  if(!$('osum').hidden)orderSum();
+  if(!$('pd').hidden&&$('pd').open)detail($('pd').dataset.id,true);
+}
+document.addEventListener('click',e=>{
+  const st=e.target.closest('.step button');
+  if(st){const k=st.parentElement.dataset.k,up=st===st.parentElement.lastElementChild;Q[k]=clamp(Q[k]+(up?1:-1),0,9);cart();return}
+  const ad=e.target.closest('[data-a]');
+  if(ad){const id=ad.dataset.a;Q[id]=P[id].club?(Q[id]?0:1):1;cart();return}
+  const d=e.target.closest('[data-d]');
+  if(d){e.preventDefault();detail(d.dataset.d)}
+});
+function detail(id,refresh){
+  const x=P[id],dl=$('pd');dl.dataset.id=id;
+  $('pdin').innerHTML=`<div style="position:relative"><div class="pimg">${x.badge?`<span class="badge">${x.badge}</span>`:''}${art(id)}</div><button class="x" id="pdx" aria-label="Close">×</button></div>
+  <div class="in"><h3>${x.n}</h3><p class="tag2">${x.t}${x.shade?' · matched: '+S.cols[S.col][0]:''}</p>
+  <div class="pf" style="margin:0 0 6px"><span class="pr">${$$(x.p)}${x.was?`<s>${$$(x.was)}</s>`:''}${x.club?' <span class="muted" style="font-weight:400">every 2 months</span>':''}</span><span class="ctl">${ctl(id)}</span></div>
+  <h5>Why it’s better</h5><ul>${x.why.map(w=>`<li>${w}</li>`).join('')}</ul>
+  <h5>In the box</h5><ul>${x.box.map(w=>`<li>${w}</li>`).join('')}</ul>
+  <h5>How to use</h5><ul>${x.use.map(w=>`<li>${w}</li>`).join('')}</ul></div>`;
+  $('pdx').onclick=()=>dl.close?dl.close():dl.removeAttribute('open');
+  if(!refresh){if(dl.showModal)dl.showModal();else dl.setAttribute('open','')}
+}
+$('pd').addEventListener('click',e=>{if(e.target===$('pd'))$('pd').close()});
+function orderSum(){
+  const B=brows(),f=v=>v.toFixed(1)+' mm',sh=SHAPES[S.shape],c=S.cols[S.col];
+  const ref='BP-'+sh.n.replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase()+'-'+Math.round((B.A.L+B.B.L)/2*10)+'-'+Math.round((B.A.H+B.B.H)/2*10)+'-'+Math.round(B.gap*10);
+  const lines=Object.keys(P).filter(k=>Q[k]).map(k=>[P[k].n,P[k].club?$$(P[k].p)+' every 2 months':Q[k]+' × '+$$(P[k].p)]);
+  $('odl').innerHTML=[['Shape',sh.n],['Length',f((B.A.L+B.B.L)/2)],['Height at arch',f((B.A.H+B.B.H)/2)],['Gap between brows',f(B.gap)],['Shade',c[0]],...lines,['Total today',$('otot').textContent],['Design ref',ref]].map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('');
+}
+$('order').onclick=()=>{orderSum();$('osum').hidden=false;$('osum').scrollIntoView({behavior:'smooth',block:'nearest'})};
+$('toshop').onclick=()=>{arts();$('shop').scrollIntoView({behavior:'smooth'})};
+new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))arts()}).observe($('shop'));
+window.bfCart=()=>{cart();if(S.pts)arts()};cart();
+
+const maker=()=>{$('maker').hidden=location.hash!=='#maker'};maker();window.addEventListener('hashchange',maker);
+$('dl').onclick=async()=>{
+  if(!DL){msg('Downloads aren’t available in this view, so the SVG was copied instead.');return copy()}
+  try{await DL.save({filename:'brow-stencils-'+SHAPES[S.shape].n.toLowerCase().replace(/[^a-z]+/g,'-')+'.svg',data:sheet()});msg('Saved. Print at 100%, or open it in your cutting software.')}
+  catch(e){msg(e&&e.code==='declined'?'Download cancelled.':'That download didn’t work here. Use Copy SVG instead.')}
+};
+window.addEventListener('resize',render);
+pickShape(0);
+}
+</script>
+</body>
+</html>

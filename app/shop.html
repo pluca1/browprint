@@ -1,0 +1,67 @@
+<style>
+.shop{background:var(--blush);padding-bottom:0}
+.shop h2{font-size:clamp(28px,5vw,40px)}
+.shop .lead{color:var(--soft);margin:8px 0 18px;max-width:62ch}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:0 0 28px;padding:0;list-style:none}
+.feat li{background:var(--card);border-radius:16px;padding:14px 16px;font-size:15px}
+.feat b{display:block;font-size:16px;margin-bottom:2px}
+.shop h3{font-size:22px;margin:26px 0 4px}.shop h3+p{margin:0 0 12px;color:var(--soft);font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:12px}
+.pc{background:var(--card);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;border:1.5px solid transparent}
+.pc.on{border-color:var(--rose)}
+.pimg{display:block;width:100%;padding:0;border:0;border-radius:0;min-height:0;background:linear-gradient(160deg,#fbeee9,#f3dcd4);position:relative}
+.pimg svg{display:block;width:100%;height:auto}
+.badge{position:absolute;left:8px;top:8px;background:var(--rose);color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px}
+.pb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.pb h4{margin:0;font-size:16px;line-height:1.2}.pb h4 a{color:var(--ink);text-decoration:none}
+.pb p{margin:0;font-size:13.5px;color:var(--soft);line-height:1.4}
+.pb .more{font-size:14px;font-weight:600;color:var(--rose)}
+.pf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px;flex-wrap:wrap}
+.pr{font-weight:700;font-size:18px;white-space:nowrap}.pr s{font-weight:400;font-size:14px;color:var(--soft);margin-left:4px}
+.add{min-height:40px;padding:6px 16px;font-size:15px}
+.add.joined{background:var(--ink);color:var(--bg)}
+.cartbar{position:sticky;bottom:0;z-index:6;margin:28px calc(-1*max(5vw,16px)) 0;padding:12px max(5vw,16px);background:var(--card);box-shadow:0 -6px 20px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cartbar b{font-size:24px}.cartbar span{display:block;font-size:13px;color:var(--soft)}
+.osum{background:var(--card);border-radius:18px;padding:18px 20px;margin-top:16px}
+.osum h3{margin:0 0 10px}
+dialog.pd{border:0;border-radius:22px;padding:0;max-width:min(520px,94vw);width:100%;background:var(--card);color:var(--ink)}
+dialog.pd::backdrop{background:rgba(20,12,10,.55)}
+.pd .pimg{cursor:default}.pd .in{padding:18px 20px 20px}
+.pd h3{margin:0 0 4px;font-size:26px}.pd .tag2{color:var(--soft);margin:0 0 12px}
+.pd h5{font-size:15px;margin:14px 0 6px}.pd ul{margin:0;padding-left:18px}.pd li{margin-bottom:5px;font-size:15px}
+.pd .x{position:absolute;right:10px;top:10px;width:44px;height:44px;padding:0;border:0;background:rgba(255,255,255,.9);color:#2a1c16;font-size:22px}
+</style>
+<section class="band shop" id="shop" hidden><div class="wrap">
+  <h2>Your stencils, made to measure</h2>
+  <p class="lead" id="slead">Every pair is cut to the shape and size you designed above.</p>
+  <ul class="feat">
+    <li><b>One piece for both brows</b>Joined across the bridge of your nose, so neither side can slide and they always sit level.</li>
+    <li><b>Medical-grade skin adhesive</b>The type used in skin-safe tapes. Grips while you fill in, peels off clean.</li>
+    <li><b>Grips skin, not hairs</b>A wide border sits on smooth skin, so it holds without tugging brow hairs.</li>
+    <li><b>Cut to your face</b>No overhang to trim, no gaps to fiddle with.</li>
+    <li><b>See-through film</b>Line it up with your natural brows before you press down.</li>
+    <li><b>Peel tabs and nose notch</b>Lands dead centre, lifts off easily.</li>
+  </ul>
+
+  <h3>Kits</h3><p>Everything you need in one box, for less than buying separately.</p>
+  <div class="cards" id="c-kits"></div>
+  <h3>Stencils</h3><p>Single-use, so every pair grips like new.</p>
+  <div class="cards" id="c-sten"></div>
+  <h3>Finish the look</h3><p id="shadenote">Shades are matched to the colour you chose above.</p>
+  <div class="cards" id="c-extra"></div>
+
+  <div class="osum" id="osum" hidden>
+    <h3>Your order</h3>
+    <dl id="odl"></dl>
+    <p class="note">Checkout isn’t connected in this prototype. In the live app, payment happens here and your cut file goes straight to production.</p>
+  </div>
+  <div class="maker" id="maker" hidden style="margin-top:16px">
+    <h3 style="margin:0 0 6px">Maker tools</h3>
+    <p class="note" style="margin:0">Only shown at #maker. An A4 SVG cut sheet at true size for the Cricut or sticker printer.</p>
+    <div class="row"><button id="dl">Download cut file</button><button id="cp">Copy SVG</button></div>
+    <p class="note" id="dlmsg">Print at 100%. The 50 mm bar on the sheet should measure exactly 50 mm.</p>
+  </div>
+  <p class="note" style="margin:14px 0 0">Sample prices for testing.</p>
+  <div class="cartbar"><div><b id="otot">$0</b><span id="orep">Your cart is empty</span></div><button class="primary" id="order">Order now</button></div>
+</div></section>
+<dialog class="pd" id="pd"><div id="pdin"></div></dialog>
