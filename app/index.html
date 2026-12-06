@@ -942,10 +942,12 @@ async function aiSession(){
     await loadScript('ort/ort.webgpu.min.js');
     ort.env.wasm.wasmPaths=new URL('ort/',location.href).href;
     ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;
+    let gpu=false;try{gpu=!!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(e){}
+    ort.env.wasm.proxy=!gpu; // without a GPU, run the model in a background worker so the page doesn't freeze
     const buf=await fetchModel('models/lama_w8.onnx',(g,t)=>chip(`Getting the AI brow remover, first time only: ${Math.round(g/1e6)} of ${Math.round(t/1e6)} MB`));
     chip('Starting the AI brow remover…');
     let sess=null;
-    if('gpu' in navigator){try{sess=await ort.InferenceSession.create(buf,{executionProviders:['webgpu']})}catch(e){sess=null}}
+    if(gpu){try{sess=await ort.InferenceSession.create(buf,{executionProviders:['webgpu']})}catch(e){sess=null}}
     if(!sess)sess=await ort.InferenceSession.create(buf,{executionProviders:['wasm']});
     return AI.sess=sess;
   })().catch(e=>{AI.loading=null;throw e});
